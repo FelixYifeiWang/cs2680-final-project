@@ -20,6 +20,9 @@ INK, MUTED, FAINT, PAPER = "#2B2A28", "#8C857B", "#E7E1D6", "#FBF8F3"
 SAGE, SKY, CLAY, SAND, LILAC, GREEN = "#B5CBAE", "#B3C8DE", "#E8BDA6", "#EEDDB3", "#CBC0DF", "#6E9C6A"
 FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif'          # static font: embeds cleanly for printing
 UPI = 100                                                         # SVG units per printed inch
+REPO_URL = "https://github.com/FelixYifeiWang/cs2680-final-project"   # public; verified to open without login
+REPO_SHOWN = REPO_URL.removeprefix("https://")
+QR_IN = 2.2                                                       # printed size of the QR code, inches
 
 # Printed sizes in points. FIG_W are the printed widths in inches of the three visuals (also their column widths).
 PT = {"title": 48, "subtitle": 20, "h2": 26, "h3": 16, "body": 20, "small": 16, "refs": 13, "footer": 12,
@@ -28,6 +31,28 @@ PT = {"title": 48, "subtitle": 20, "h2": 26, "h3": 16, "body": 20, "small": 16, 
       "arch_lane": 24, "arch_main": 22, "arch_chip": 18, "arch_note": 16}
 FIG_W = {"architecture": 25.4, "effects": 12.0, "speed": 10.4}
 LEFT_W, FIND_W, GAP = 8.3, 10.7, 0.6
+
+
+def qr_svg(url, size_in):
+    """A QR code for url as crisp vector squares (segno's module matrix plus a 4-module quiet zone)."""
+    import segno
+    qr = segno.make(url, error="m")
+    rows_, border = [list(r) for r in qr.matrix], 4
+    n = len(rows_) + 2 * border
+    path = []
+    for y, row in enumerate(rows_):
+        x = 0
+        while x < len(row):
+            if row[x]:
+                start = x
+                while x < len(row) and row[x]:
+                    x += 1
+                path.append(f"M{start + border} {y + border}h{x - start}v1h-{x - start}z")
+            else:
+                x += 1
+    return (f'<svg viewBox="0 0 {n} {n}" style="width:{size_in}in;height:{size_in}in;display:block" shape-rendering="crispEdges" '
+            f'xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code: {escape(url)}"><rect width="{n}" height="{n}" fill="#fff"/>'
+            f'<path d="{"".join(path)}" fill="{INK}"/></svg>')
 
 
 def u(pt):
@@ -280,6 +305,7 @@ ul {{ margin: 0; padding-left: 0.3in; }} li {{ margin-bottom: 0.06in; }}
 .stack > * + * {{ margin-top: 0.32in; }}
 .note {{ border-left: 5px solid {FAINT}; padding-left: 0.18in; }} .est {{ border-left: 5px solid {CLAY}; padding-left: 0.18in; }}
 .note, .est {{ font-size: {PT["small"] + 2}pt; line-height: 1.38; }}
+.code {{ display: flex; gap: 0.3in; align-items: center; }} .url {{ font-size: {PT["body"]}pt; font-weight: 650; overflow-wrap: anywhere; margin-bottom: 0.08in; }}
 footer {{ margin-top: auto; display: flex; justify-content: space-between; font-size: {PT["footer"]}pt; color: {MUTED}; }}"""
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Judge, Check, or Send Back</title><style>
 {css}
@@ -334,10 +360,12 @@ judged version's interval includes zero.</p></div>
 [2] ECLoop, arXiv:2607.28815. [3] Done, But Still Working, arXiv:2611.22901. [4] JevCoder, arXiv:2610.19596.
 [5] Li, Fast Models, Slow Evidence, arXiv:2610.02267. [6] Wang, Pradel, Liu, ICSE 2026, arXiv:2503.15223.
 [7] Jimenez et al., SWE-bench, ICLR 2024.</p></div>
+<div class="code"><div>{qr_svg(REPO_URL, QR_IN)}</div><div><h3>Code and data</h3><p class="url">{REPO_SHOWN}</p>
+<p class="small">Code, raw measurements, analysis and figure scripts, and how to reproduce every number.</p></div></div>
 </div>
 </section>
-<footer><span>Code, data and full results: github.com/FelixYifeiWang/cs2680 (folder project) and the blog post.</span>
-<span>Built with Claude Code; AI use is described in the blog post.</span></footer>
+<footer><span>Code, data and full results: {REPO_SHOWN}</span>
+<span>Built with Claude Code; AI-use details are in the repository README.</span></footer>
 </body></html>"""
     (ROOT / "poster/poster.html").write_text(html)
     (ROOT / "poster/font-sizes.json").write_text(json.dumps({"page_in": [PAGE_W, PAGE_H], "points": PT,

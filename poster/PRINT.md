@@ -10,6 +10,8 @@
 - **Paper.** 36 × 24 in landscape, or 24 × 36 in rotated 90 degrees: same sheet, same result.
 - **Fonts.** Helvetica Neue, embedded as TrueType. Colors are muted pastels, and every chart still reads in grayscale
   because markers differ by shape.
+- **QR code.** 2.2 in square, bottom right, with a white quiet zone. It encodes
+  `https://github.com/FelixYifeiWang/cs2680-final-project`; the printed copy was checked to decode to that URL.
 
 **Printed text sizes**, measured from the PDF:
 
