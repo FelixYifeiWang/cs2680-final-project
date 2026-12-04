@@ -1,0 +1,56 @@
+diff --git a/lib/matplotlib/text.py b/lib/matplotlib/text.py
+index b2b2195837..5ae0aff37a 100644
+--- a/lib/matplotlib/text.py
++++ b/lib/matplotlib/text.py
+@@ -4,6 +4,7 @@ Classes for including text in a figure.
+ 
+ import logging
+ import math
++import re
+ import weakref
+ 
+ import numpy as np
+@@ -21,6 +22,34 @@ from .transforms import (
+ _log = logging.getLogger(__name__)
+ 
+ 
++_mathdefault_re = re.compile(r'\$\\mathdefault\{|\}\$')
++
++
++def _collapse_mathdefault(s):
++    """
++    Merge TeX strings built from alternating text and ``\mathdefault`` chunks.
++
++    Date formatters with ``usetex=True`` generate strings where month names are
++    left in text mode and the rest of the date is wrapped in ``\mathdefault``.
++    For TeX rendering, collapse those mixed chunks back into a single
++    ``\mathdefault`` group so the rendered spacing matches the pre-3.4
++    behavior.
++    """
++    if r'\mathdefault' not in s:
++        return s
++
++    parts = _mathdefault_re.split(s)
++    if len(parts) < 3 or len(parts) % 2 != 1:
++        return s
++
++    text_parts = parts[::2]
++    # Only normalize strings that consist of plain text and mathdefault chunks.
++    if any(('$' in part) or ('\\' in part) for part in text_parts):
++        return s
++
++    return r'$\mathdefault{' + ''.join(parts) + '}$'
++
++
+ # Extracted from Text's method to serve as a function
+ def get_rotation(rotation):
+     """
+@@ -1240,6 +1269,8 @@ class Text(Artist):
+         if self.get_usetex():
+             if s == " ":
+                 s = r"\ "
++            else:
++                s = _collapse_mathdefault(s)
+             return s, "TeX"
+         elif not self.get_parse_math():
+             return s, False

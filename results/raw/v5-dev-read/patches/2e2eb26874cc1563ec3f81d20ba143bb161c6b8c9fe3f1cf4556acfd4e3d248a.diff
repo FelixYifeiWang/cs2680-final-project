@@ -1,0 +1,17 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 79d7e4f46..0579a922f 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -1335,6 +1335,12 @@ class PythonDomain(Domain):
+                                              contnode, name)))
+         return results
+ 
++    def process_field_xref(self, pnode: pending_xref) -> None:
++        # Doc field xrefs should use the same module/class context as explicit
++        # Python xrefs, otherwise unqualified type names fall back to a fuzzy
++        # search across all matching objects.
++        pnode.attributes.update(self.env.ref_context)
++
+     def _make_module_refnode(self, builder: Builder, fromdocname: str, name: str,
+                              contnode: Node) -> Element:
+         # get additional info for modules

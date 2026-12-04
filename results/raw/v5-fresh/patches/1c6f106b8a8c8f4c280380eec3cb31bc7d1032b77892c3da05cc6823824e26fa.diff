@@ -1,0 +1,14 @@
+diff --git a/sympy/physics/quantum/tensorproduct.py b/sympy/physics/quantum/tensorproduct.py
+index 9dd10d219..a3003e829 100644
+--- a/sympy/physics/quantum/tensorproduct.py
++++ b/sympy/physics/quantum/tensorproduct.py
+@@ -238,6 +238,9 @@ def _label_wrap(label, nlabels):
+     def doit(self, **hints):
+         return TensorProduct(*[item.doit(**hints) for item in self.args])
+ 
++    def _eval_power(self, exponent):
++        return TensorProduct(*[arg**exponent for arg in self.args])
++
+     def _eval_expand_tensorproduct(self, **hints):
+         """Distribute TensorProducts across addition."""
+         args = self.args

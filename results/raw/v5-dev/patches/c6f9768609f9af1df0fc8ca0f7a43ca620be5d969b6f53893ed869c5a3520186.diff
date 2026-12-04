@@ -1,0 +1,92 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..ddba45f8 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -109,6 +109,56 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         # visited project
+         self.project = project
+ 
++    @staticmethod
++    def _annotation_for_name(frame, name):
++        """Return an annotation node for a named function argument, if any."""
++        if not isinstance(frame, astroid.FunctionDef):
++            return None
++
++        arguments = frame.args
++        positional_args = list(getattr(arguments, "posonlyargs", ())) + list(
++            arguments.args
++        )
++        positional_annotations = list(getattr(arguments, "posonlyargs_annotations", ())) + list(
++            arguments.annotations
++        )
++        for arg, annotation in zip(positional_args, positional_annotations):
++            if arg.name == name:
++                return annotation
++
++        for arg, annotation in zip(
++            getattr(arguments, "kwonlyargs", ()),
++            getattr(arguments, "kwonlyargs_annotations", ()),
++        ):
++            if arg.name == name:
++                return annotation
++
++        vararg = arguments.vararg
++        if vararg is not None and getattr(vararg, "name", vararg) == name:
++            return arguments.varargannotation
++
++        kwarg = arguments.kwarg
++        if kwarg is not None and getattr(kwarg, "name", kwarg) == name:
++            return arguments.kwargannotation
++
++        return None
++
++    def _infer_from_annotation(self, value):
++        """Infer a value from a function argument annotation, if possible."""
++        if not isinstance(value, astroid.Name):
++            return None
++
++        annotation = self._annotation_for_name(value.frame(), value.name)
++        if annotation is None:
++            return None
++
++        try:
++            inferred = set(annotation.infer())
++        except astroid.InferenceError:
++            return None
++        inferred.discard(astroid.Uninferable)
++        return list(inferred) if inferred else None
++
+     def visit_project(self, node):
+         """visit a pyreverse.utils.Project node
+ 
+@@ -218,19 +268,26 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+                     self.visit_module(frame)
+ 
+             current = frame.locals_type[node.name]
+-            values = set(node.infer())
++            values = self._infer_from_annotation(getattr(node.parent, "value", None))
++            if values is None:
++                values = set(node.infer())
++            else:
++                values = set(values)
+             frame.locals_type[node.name] = list(set(current) | values)
+         except astroid.InferenceError:
+             pass
+ 
+-    @staticmethod
+-    def handle_assignattr_type(node, parent):
++    def handle_assignattr_type(self, node, parent):
+         """handle an astroid.assignattr node
+ 
+         handle instance_attrs_type
+         """
+         try:
+-            values = set(node.infer())
++            values = self._infer_from_annotation(getattr(node.parent, "value", None))
++            if values is None:
++                values = set(node.infer())
++            else:
++                values = set(values)
+             current = set(parent.instance_attrs_type[node.attrname])
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:

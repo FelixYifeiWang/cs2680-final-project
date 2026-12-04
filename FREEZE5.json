@@ -1,0 +1,87 @@
+{
+ "frozen": "2026-12-04",
+ "protocol": "DURING5.md (amendments 1-4)",
+ "phase": "v5-fresh",
+ "sets": [
+  "fresh5",
+  "fresh5b"
+ ],
+ "tasks": 80,
+ "repeats": 1,
+ "arms": [
+  "L",
+  "M",
+  "H",
+  "RS",
+  "JS",
+  "OS"
+ ],
+ "tau": {
+  "jev": 0.5,
+  "oai": 0.5
+ },
+ "delta": 0.05,
+ "ratio_loss": 1.1,
+ "coding_model": "openai/gpt-5.4-mini-2026-03-17",
+ "model_kwargs": {
+  "drop_params": true,
+  "parallel_tool_calls": true,
+  "reasoning_effort": "medium",
+  "timeout": 180
+ },
+ "limits": {
+  "step_limit": 250,
+  "cost_limit": 1.0,
+  "wall_time_limit_seconds": 3600,
+  "command_timeout": 60,
+  "request_timeout": 180
+ },
+ "queue": {
+  "seed": 2682,
+  "workers": 8
+ },
+ "budget_cap": 95.0,
+ "primary": {
+  "criterion_a": [
+   "RS:H",
+   "JS:H",
+   "OS:H"
+  ],
+  "criterion_b": [
+   "RS:L",
+   "JS:L",
+   "OS:L"
+  ],
+  "decision_bar": [
+   "JS:RS",
+   "OS:RS"
+  ]
+ },
+ "secondary": [
+  "H:L",
+  "M:L",
+  "H:M",
+  "RS:M",
+  "JS:M",
+  "OS:M"
+ ],
+ "config_hash": "bf0116f1ae75fdda",
+ "files": {
+  "gate/during.py": "38489de74d2f99a9",
+  "gate/agent.py": "2eb136d7fe467d36",
+  "gate/checks.py": "8a2fc07f496f17cb",
+  "gate/common.py": "4a4150354cfc9760",
+  "gate/decide.py": "228812575f8dac52",
+  "gate/run.py": "72d563a0b016987b",
+  "gate/evaluate.py": "f0f252ab1838c86b",
+  "gate/tasks.py": "5d0e45b43128fc63",
+  "gate/tasks5.py": "7d10a18613026aa9",
+  "analysis/v5_effort.py": "d6e56fe173705429",
+  "DURING5.md": "00854dcf54afe08d",
+  "tasks/fresh5.json": "313ab5d1f64a36f7",
+  "tasks/fresh5b.json": "f69be46db4a0b30f",
+  "uv.lock": "3e0b01c9b9d456ef"
+ },
+ "command": "python -m gate.during batch --set fresh5,fresh5b --phase v5-fresh --arms L,M,H,RS,JS,OS --repeats 1 --workers 8",
+ "analysis": "uv run python analysis/v5_effort.py --phase v5-fresh --out results/analysis/v5-fresh"
+}

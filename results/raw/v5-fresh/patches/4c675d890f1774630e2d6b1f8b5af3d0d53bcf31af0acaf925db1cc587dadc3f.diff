@@ -1,0 +1,45 @@
+diff --git a/sphinx/util/inspect.py b/sphinx/util/inspect.py
+index 378174993..0608b8303 100644
+--- a/sphinx/util/inspect.py
++++ b/sphinx/util/inspect.py
+@@ -608,6 +608,13 @@ def signature_from_str(signature: str) -> inspect.Signature:
+ 
+ def signature_from_ast(node: ast.FunctionDef) -> inspect.Signature:
+     """Create a Signature object from AST *node*."""
++    def stringify_default(value: ast.AST) -> str:
++        text = ast_unparse(value)
++        if isinstance(value, getattr(ast, 'Tuple', ())):
++            if value.elts:
++                text = '(%s%s)' % (text, ',' if len(value.elts) == 1 else '')
++        return text
++
+     args = node.args
+     defaults = list(args.defaults)
+     params = []
+@@ -626,7 +633,7 @@ def signature_from_ast(node: ast.FunctionDef) -> inspect.Signature:
+             if defaults[i] is Parameter.empty:
+                 default = Parameter.empty
+             else:
+-                default = ast_unparse(defaults[i])
++                default = stringify_default(defaults[i])
+ 
+             annotation = ast_unparse(arg.annotation) or Parameter.empty
+             params.append(Parameter(arg.arg, Parameter.POSITIONAL_ONLY,
+@@ -636,7 +643,7 @@ def signature_from_ast(node: ast.FunctionDef) -> inspect.Signature:
+         if defaults[i + posonlyargs] is Parameter.empty:
+             default = Parameter.empty
+         else:
+-            default = ast_unparse(defaults[i + posonlyargs])
++            default = stringify_default(defaults[i + posonlyargs])
+ 
+         annotation = ast_unparse(arg.annotation) or Parameter.empty
+         params.append(Parameter(arg.arg, Parameter.POSITIONAL_OR_KEYWORD,
+@@ -648,7 +655,7 @@ def signature_from_ast(node: ast.FunctionDef) -> inspect.Signature:
+                                 annotation=annotation))
+ 
+     for i, arg in enumerate(args.kwonlyargs):
+-        default = ast_unparse(args.kw_defaults[i]) or Parameter.empty
++        default = stringify_default(args.kw_defaults[i]) or Parameter.empty
+         annotation = ast_unparse(arg.annotation) or Parameter.empty
+         params.append(Parameter(arg.arg, Parameter.KEYWORD_ONLY, default=default,
+                                 annotation=annotation))

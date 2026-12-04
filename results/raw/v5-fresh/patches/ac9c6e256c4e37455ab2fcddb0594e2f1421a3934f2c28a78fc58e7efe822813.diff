@@ -1,0 +1,15 @@
+diff --git a/sympy/physics/quantum/tensorproduct.py b/sympy/physics/quantum/tensorproduct.py
+index 9dd10d219..d17a1fde1 100644
+--- a/sympy/physics/quantum/tensorproduct.py
++++ b/sympy/physics/quantum/tensorproduct.py
+@@ -235,6 +235,10 @@ def _label_wrap(label, nlabels):
+                 s = s + '\\otimes '
+         return s
+ 
++
++    def _eval_power(self, exp):
++        return TensorProduct(*[arg**exp for arg in self.args])
++
+     def doit(self, **hints):
+         return TensorProduct(*[item.doit(**hints) for item in self.args])
+ 

@@ -1,0 +1,16 @@
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+index c55864243a..10bc5f378d 100755
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -3042,9 +3042,11 @@ class Figure(FigureBase):
+                 f"is unlikely to function correctly.")
+ 
+         self.__dict__ = state
++        original_dpi = state.get('_original_dpi', self.dpi)
+ 
+         # re-initialise some of the unstored state information
+         FigureCanvasBase(self)  # Set self.canvas.
++        self._original_dpi = original_dpi
+ 
+         if restore_to_pylab:
+             # lazy import to avoid circularity

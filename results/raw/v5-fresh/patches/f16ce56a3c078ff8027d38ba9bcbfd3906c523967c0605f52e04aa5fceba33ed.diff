@@ -1,0 +1,33 @@
+diff --git a/django/core/management/commands/inspectdb.py b/django/core/management/commands/inspectdb.py
+index f9b4bfb477..346a809033 100644
+--- a/django/core/management/commands/inspectdb.py
++++ b/django/core/management/commands/inspectdb.py
+@@ -99,7 +99,12 @@ class Command(BaseCommand):
+                     comment_notes = []  # Holds Field notes, to be displayed in a Python comment.
+                     extra_params = {}  # Holds Field parameters such as 'db_column'.
+                     column_name = row.name
+-                    is_relation = column_name in relations
++                    foreign_key = None
++                    for constraint in constraints.values():
++                        if constraint['foreign_key'] and column_name in constraint['columns']:
++                            foreign_key = constraint['foreign_key']
++                            break
++                    is_relation = foreign_key is not None
+ 
+                     att_name, params, notes = self.normalize_col_name(
+                         column_name, used_column_names, is_relation)
+@@ -120,10 +125,10 @@ class Command(BaseCommand):
+                             rel_type = 'OneToOneField'
+                         else:
+                             rel_type = 'ForeignKey'
+-                        rel_to = (
+-                            "self" if relations[column_name][1] == table_name
+-                            else table2model(relations[column_name][1])
+-                        )
++                        rel_table, rel_column = foreign_key
++                        rel_to = 'self' if rel_table == table_name else table2model(rel_table)
++                        if rel_column != primary_key_column:
++                            extra_params['to_field'] = rel_column
+                         if rel_to in known_models:
+                             field_type = '%s(%s' % (rel_type, rel_to)
+                         else:

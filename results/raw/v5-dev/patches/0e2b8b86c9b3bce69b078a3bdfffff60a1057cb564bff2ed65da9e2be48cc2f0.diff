@@ -1,0 +1,55 @@
+diff --git a/astropy/timeseries/core.py b/astropy/timeseries/core.py
+index c279f35f8..3bec03f12 100644
+--- a/astropy/timeseries/core.py
++++ b/astropy/timeseries/core.py
+@@ -66,19 +66,46 @@ class BaseTimeSeries(QTable):
+             else:
+                 required_columns = self._required_columns
+ 
++            current_columns = self.colnames
+             plural = 's' if len(required_columns) > 1 else ''
++            mismatch_index = None
+ 
+-            if not self._required_columns_relax and len(self.colnames) == 0:
++            for idx, (current_column, required_column) in enumerate(zip(current_columns, required_columns)):
++                if current_column != required_column:
++                    mismatch_index = idx
++                    break
++
++            if not self._required_columns_relax and len(current_columns) == 0:
+ 
+                 raise ValueError("{} object is invalid - expected '{}' "
+                                  "as the first column{} but time series has no columns"
+                                  .format(self.__class__.__name__, required_columns[0], plural))
+ 
+-            elif self.colnames[:len(required_columns)] != required_columns:
++            elif (len(current_columns) < len(required_columns)
++                  and mismatch_index is None):
++                missing_columns = required_columns[len(current_columns):]
++                missing_columns_str = "', '".join(missing_columns)
++                plural = 's' if len(missing_columns) > 1 else ''
++                verb = 'are' if len(missing_columns) > 1 else 'is'
++
++                raise ValueError("{} object is invalid - required column{} '{}' {} missing"
++                                 .format(self.__class__.__name__, plural,
++                                         missing_columns_str, verb))
++
++            elif mismatch_index is not None:
++                if mismatch_index == 0:
++                    column_position = 'first column'
++                elif mismatch_index == 1:
++                    column_position = 'second column'
++                elif mismatch_index == 2:
++                    column_position = 'third column'
++                else:
++                    column_position = f'column {mismatch_index + 1}'
+ 
+                 raise ValueError("{} object is invalid - expected '{}' "
+-                                 "as the first column{} but found '{}'"
+-                                 .format(self.__class__.__name__, required_columns[0], plural, self.colnames[0]))
++                                 "as the {} but found '{}'"
++                                 .format(self.__class__.__name__, required_columns[mismatch_index],
++                                         column_position, current_columns[mismatch_index]))
+ 
+             if (self._required_columns_relax
+                     and self._required_columns == self.colnames[:len(self._required_columns)]):

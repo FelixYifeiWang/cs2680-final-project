@@ -1,0 +1,34 @@
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..9004d1a 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -377,7 +377,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+                     else:
+                         content_type = 'application/x-www-form-urlencoded'
+ 
+-            self.prepare_content_length(body)
++            self.prepare_content_length(body, self.method)
+ 
+             # Add content-type if it wasn't explicitly provided.
+             if (content_type) and (not 'content-type' in self.headers):
+@@ -385,7 +385,10 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+ 
+         self.body = body
+ 
+-    def prepare_content_length(self, body):
++    def prepare_content_length(self, body, method=None):
++        if method in ('GET', 'HEAD') and body is None:
++            return
++
+         self.headers['Content-Length'] = '0'
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+@@ -408,7 +411,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+             self.__dict__.update(r.__dict__)
+ 
+             # Recompute Content-Length
+-            self.prepare_content_length(self.body)
++            self.prepare_content_length(self.body, self.method)
+ 
+     def prepare_cookies(self, cookies):
+         """Prepares the given HTTP cookie data."""

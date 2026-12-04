@@ -1,0 +1,73 @@
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..0517a0b35 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -219,6 +219,8 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     ['a']
+     >>> _splitstrip('a,\nb,\nc,')
+     ['a', 'b', 'c']
++    >>> _splitstrip(r'a\,b, c')
++    ['a,b', 'c']
+ 
+     :type string: str or unicode
+     :param string: a csv line
+@@ -227,9 +229,37 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :param sep: field separator, default to the comma (',')
+ 
+     :rtype: str or unicode
+-    :return: the unquoted string (or the input string if it wasn't quoted)
++    :return: the stripped strings, with escaped separators preserved as literals
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    if len(sep) != 1:
++        return [word.strip() for word in string.split(sep) if word.strip()]
++
++    words: list[str] = []
++    current_word: list[str] = []
++    i = 0
++    while i < len(string):
++        char = string[i]
++        if (
++            char == "\\"
++            and i + 1 < len(string)
++            and string[i + 1] in {sep, "\\"}
++        ):
++            current_word.append(string[i + 1])
++            i += 2
++            continue
++        if char == sep:
++            word = "".join(current_word).strip()
++            if word:
++                words.append(word)
++            current_word = []
++        else:
++            current_word.append(char)
++        i += 1
++
++    word = "".join(current_word).strip()
++    if word:
++        words.append(word)
++    return words
+ 
+ 
+ def _unquote(string: str) -> str:
+@@ -265,6 +295,9 @@ def _format_option_value(optdict: OptionDict, value: Any) -> str:
+ 
+     TODO: Refactor the code to not use this deprecated function
+     """
++    should_escape_csv = optdict.get("type") in {"csv", "regexp_csv", "regexp_paths_csv"}
++    was_sequence = isinstance(value, (list, tuple))
++
+     if optdict.get("type", None) == "py_version":
+         value = ".".join(str(item) for item in value)
+     elif isinstance(value, (list, tuple)):
+@@ -278,6 +311,9 @@ def _format_option_value(optdict: OptionDict, value: Any) -> str:
+         value = "yes" if value else "no"
+     elif isinstance(value, str) and value.isspace():
+         value = f"'{value}'"
++
++    if should_escape_csv and isinstance(value, str) and not was_sequence:
++        value = value.replace("\\", "\\\\").replace(",", "\\,")
+     return str(value)
+ 
+ 

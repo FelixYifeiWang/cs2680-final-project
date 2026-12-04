@@ -1,0 +1,17 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 802fd3c997..6f180bedab 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -1218,6 +1218,12 @@ class _AxesBase(martist.Artist):
+             except TypeError:
+                 pass
+ 
++        if hasattr(self, "_subplotspec"):
++            if len(self._shared_axes["x"].get_siblings(self)) > 1:
++                self._label_outer_xaxis()
++            if len(self._shared_axes["y"].get_siblings(self)) > 1:
++                self._label_outer_yaxis()
++
+         # update the minor locator for x and y axis based on rcParams
+         if mpl.rcParams['xtick.minor.visible']:
+             self.xaxis.set_minor_locator(mticker.AutoMinorLocator())

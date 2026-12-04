@@ -1,0 +1,74 @@
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..d1e7b92fa 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -210,7 +210,7 @@ def register_plugins(linter: PyLinter, directory: str) -> None:
+ 
+ 
+ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+-    """Return a list of stripped string by splitting the string given as
++    """Return a list of stripped strings by splitting the string given as
+     argument on `sep` (',' by default), empty strings are discarded.
+ 
+     >>> _splitstrip('a, b, c   ,  4,,')
+@@ -219,6 +219,10 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     ['a']
+     >>> _splitstrip('a,\nb,\nc,')
+     ['a', 'b', 'c']
++    >>> _splitstrip('"(foo{1,3})"')
++    ['(foo{1,3})']
++    >>> _splitstrip('foo{1\\,3}')
++    ['foo{1,3}']
+ 
+     :type string: str or unicode
+     :param string: a csv line
+@@ -229,7 +233,48 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    if not string:
++        return []
++
++    values: list[str] = []
++    field: list[str] = []
++    quote_char: str | None = None
++    index = 0
++    length = len(string)
++    while index < length:
++        char = string[index]
++        if char == '\\' and index + 1 < length and string[index + 1] in {
++            sep,
++            '"',
++            "'",
++            '\\',
++        }:
++            field.append(string[index + 1])
++            index += 2
++            continue
++        if char == sep and quote_char is None:
++            value = "".join(field).strip()
++            if value:
++                values.append(value)
++            field = []
++            index += 1
++            continue
++        if char in {'"', "'"}:
++            if quote_char is None and not "".join(field).strip():
++                quote_char = char
++                index += 1
++                continue
++            if quote_char == char:
++                quote_char = None
++                index += 1
++                continue
++        field.append(char)
++        index += 1
++
++    value = "".join(field).strip()
++    if value:
++        values.append(value)
++    return values
+ 
+ 
+ def _unquote(string: str) -> str:

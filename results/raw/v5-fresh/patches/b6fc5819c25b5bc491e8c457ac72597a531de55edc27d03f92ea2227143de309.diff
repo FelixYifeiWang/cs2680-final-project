@@ -1,0 +1,63 @@
+diff --git a/django/db/backends/ddl_references.py b/django/db/backends/ddl_references.py
+index 44e49806f8..d6149fed77 100644
+--- a/django/db/backends/ddl_references.py
++++ b/django/db/backends/ddl_references.py
+@@ -81,14 +81,21 @@ class Columns(TableColumns):
+         self.col_suffixes = col_suffixes
+         super().__init__(table, columns)
+ 
+-    def __str__(self):
+-        def col_str(column, idx):
+-            try:
+-                return self.quote_name(column) + self.col_suffixes[idx]
+-            except IndexError:
+-                return self.quote_name(column)
++    def _column_sql(self, column, idx):
++        try:
++            suffix = self.col_suffixes[idx]
++        except IndexError:
++            suffix = ''
++        col = self.quote_name(column)
++        if suffix:
++            col = '{} {}'.format(col, suffix)
++        return col
+ 
+-        return ', '.join(col_str(column, idx) for idx, column in enumerate(self.columns))
++    def __str__(self):
++        return ', '.join(
++            self._column_sql(column, idx)
++            for idx, column in enumerate(self.columns)
++        )
+ 
+ 
+ class IndexName(TableColumns):
+@@ -108,18 +115,17 @@ class IndexColumns(Columns):
+         self.opclasses = opclasses
+         super().__init__(table, columns, quote_name, col_suffixes)
+ 
+-    def __str__(self):
+-        def col_str(column, idx):
+-            # Index.__init__() guarantees that self.opclasses is the same
+-            # length as self.columns.
+-            col = '{} {}'.format(self.quote_name(column), self.opclasses[idx])
+-            try:
+-                col = '{} {}'.format(col, self.col_suffixes[idx])
+-            except IndexError:
+-                pass
+-            return col
+-
+-        return ', '.join(col_str(column, idx) for idx, column in enumerate(self.columns))
++    def _column_sql(self, column, idx):
++        # Index.__init__() guarantees that self.opclasses is the same
++        # length as self.columns.
++        col = '{} {}'.format(self.quote_name(column), self.opclasses[idx])
++        try:
++            suffix = self.col_suffixes[idx]
++        except IndexError:
++            suffix = ''
++        if suffix:
++            col = '{} {}'.format(col, suffix)
++        return col
+ 
+ 
+ class ForeignKeyName(TableColumns):

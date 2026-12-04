@@ -1,0 +1,45 @@
+diff --git a/src/_pytest/mark/expression.py b/src/_pytest/mark/expression.py
+index 04c73411a..bb65dfcae 100644
+--- a/src/_pytest/mark/expression.py
++++ b/src/_pytest/mark/expression.py
+@@ -129,7 +129,7 @@ class Scanner:
+ 
+ def expression(s: Scanner) -> ast.Expression:
+     if s.accept(TokenType.EOF):
+-        ret = ast.NameConstant(False)  # type: ast.expr
++        ret = ast.Constant(False)  # type: ast.expr
+     else:
+         ret = expr(s)
+         s.accept(TokenType.EOF, reject=True)
+@@ -161,6 +161,12 @@ def not_expr(s: Scanner) -> ast.expr:
+         return ret
+     ident = s.accept(TokenType.IDENT)
+     if ident:
++        if ident.value in {"True", "False", "None"}:
++            return ast.Subscript(
++                ast.Name("__pytest_matcher__", ast.Load()),
++                ast.Constant(ident.value),
++                ast.Load(),
++            )
+         return ast.Name(ident.value, ast.Load())
+     s.reject((TokenType.NOT, TokenType.LPAREN, TokenType.IDENT))
+ 
+@@ -172,6 +178,8 @@ class MatcherAdapter(Mapping[str, bool]):
+         self.matcher = matcher
+ 
+     def __getitem__(self, key: str) -> bool:
++        if key == "__pytest_matcher__":
++            raise KeyError(key)
+         return self.matcher(key)
+ 
+     def __iter__(self) -> Iterator[str]:
+@@ -213,6 +221,8 @@ class Expression:
+         Returns whether the expression matches or not.
+         """
+         ret = eval(
+-            self.code, {"__builtins__": {}}, MatcherAdapter(matcher)
++            self.code,
++            {"__builtins__": {}, "__pytest_matcher__": MatcherAdapter(matcher)},
++            MatcherAdapter(matcher),
+         )  # type: bool
+         return ret

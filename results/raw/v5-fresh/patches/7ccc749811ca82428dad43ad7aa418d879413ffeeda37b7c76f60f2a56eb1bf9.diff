@@ -1,0 +1,43 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 4f0290a4..279bf1d1 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -25,7 +25,7 @@ from seaborn._marks.base import Mark
+ from seaborn._stats.base import Stat
+ from seaborn._core.data import PlotData
+ from seaborn._core.moves import Move
+-from seaborn._core.scales import Scale
++from seaborn._core.scales import Scale, Nominal
+ from seaborn._core.subplots import Subplots
+ from seaborn._core.groupby import GroupBy
+ from seaborn._core.properties import PROPERTIES, Property
+@@ -1631,6 +1631,7 @@ class Plotter:
+             ax = sub["ax"]
+             for axis in "xy":
+                 axis_key = sub[axis]
++                scale = p._scales.get(axis_key)
+ 
+                 # Axis limits
+                 if axis_key in p._limits:
+@@ -1643,6 +1644,21 @@ class Plotter:
+                     if isinstance(b, str):
+                         hi = cast(float, hi) + 0.5
+                     ax.set(**{f"{axis}lim": (lo, hi)})
++                elif isinstance(scale, Nominal):
++                    # Match the old categorical plots by drawing the axis to
++                    # half a category beyond the first/last tick.
++                    n_ticks = len(getattr(ax, f"get_{axis}ticks")())
++                    if n_ticks:
++                        if axis == "x":
++                            ax.set_xlim(-.5, n_ticks - .5, auto=None)
++                        else:
++                            ax.set_ylim(n_ticks - .5, -.5, auto=None)
++
++                if isinstance(scale, Nominal):
++                    getattr(ax, f"{axis}axis").grid(False)
++
++                    if axis == "y" and not ax.yaxis_inverted():
++                        ax.yaxis.set_inverted(True)
+ 
+         engine_default = None if p._target is not None else "tight"
+         layout_engine = p._layout_spec.get("engine", engine_default)

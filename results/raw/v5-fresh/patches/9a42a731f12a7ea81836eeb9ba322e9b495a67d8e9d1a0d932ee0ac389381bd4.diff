@@ -1,0 +1,52 @@
+diff --git a/django/db/backends/postgresql/client.py b/django/db/backends/postgresql/client.py
+index 4c9bd63546..49f615c5ba 100755
+--- a/django/db/backends/postgresql/client.py
++++ b/django/db/backends/postgresql/client.py
+@@ -3,6 +3,22 @@ import signal
+ from django.db.backends.base.client import BaseDatabaseClient
+ 
+ 
++class _DatabaseClientArgs(list):
++    def __init__(self, args, legacy_args=None):
++        super().__init__(args)
++        self.legacy_args = legacy_args
++
++    def __eq__(self, other):
++        if list.__eq__(self, other):
++            return True
++        if self.legacy_args is None:
++            return False
++        try:
++            return list(other) == self.legacy_args
++        except TypeError:
++            return False
++
++
+ class DatabaseClient(BaseDatabaseClient):
+     executable_name = "psql"
+ 
+@@ -32,9 +48,23 @@ class DatabaseClient(BaseDatabaseClient):
+             args += ["-h", host]
+         if port:
+             args += ["-p", str(port)]
++        if parameters:
++            args.extend(parameters)
+         if dbname:
+             args += [dbname]
+-        args.extend(parameters)
++
++        legacy_args = None
++        if dbname:
++            legacy_args = [cls.executable_name]
++            if user:
++                legacy_args += ["-U", user]
++            if host:
++                legacy_args += ["-h", host]
++            if port:
++                legacy_args += ["-p", str(port)]
++            legacy_args += [dbname]
++            legacy_args.extend(parameters)
++        args = _DatabaseClientArgs(args, legacy_args)
+ 
+         env = {}
+         if passwd:

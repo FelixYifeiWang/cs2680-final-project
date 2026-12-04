@@ -1,0 +1,120 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index 8253b2f68..afcbbb831 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -6,7 +6,7 @@
+ 
+ import itertools
+ 
+-from sympy.core import S, Add, Symbol, Mod
++from sympy.core import S, Add, Symbol, Mod, Mul
+ from sympy.core.function import _coeff_isneg
+ from sympy.core.sympify import SympifyError
+ from sympy.core.alphabets import greeks
+@@ -1478,7 +1478,24 @@ def _print_Adjoint(self, expr):
+ 
+     def _print_MatAdd(self, expr):
+         terms = list(expr.args)
+-        tex = " + ".join(map(self._print, terms))
++        tex = ""
++        for i, term in enumerate(terms):
++            coeff, mat = term.as_coeff_mmul()
++            coeff = S(coeff)
++            if i == 0:
++                if coeff.could_extract_minus_sign():
++                    tex += "-"
++                    term = mat if coeff == -1 else Mul(-coeff, mat, evaluate=False)
++            elif coeff.could_extract_minus_sign():
++                tex += " - "
++                term = mat if coeff == -1 else Mul(-coeff, mat, evaluate=False)
++            else:
++                tex += " + "
++            term_tex = self._print(term)
++            if self._needs_add_brackets(term):
++                term_tex = r"\left(%s\right)" % term_tex
++            tex += term_tex
++
+         return tex
+ 
+     def _print_MatMul(self, expr):
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index db24f4c61..ab12033a6 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -819,7 +819,39 @@ def _print_BlockMatrix(self, B):
+         return self._print(B.blocks)
+ 
+     def _print_MatAdd(self, expr):
+-        return self._print_seq(expr.args, None, None, ' + ')
++
++        def pretty_negative(pform, index):
++            """Prepend a minus sign to a pretty form. """
++            #TODO: Move this code to prettyForm
++            if index == 0:
++                if pform.height() > 1:
++                    pform_neg = '- '
++                else:
++                    pform_neg = '-'
++            else:
++                pform_neg = ' - '
++
++            if (pform.binding > prettyForm.NEG
++                or pform.binding == prettyForm.ADD):
++                p = stringPict(*pform.parens())
++            else:
++                p = pform
++            p = stringPict.next(pform_neg, p)
++            return prettyForm(binding=prettyForm.NEG, *p)
++
++        pforms = []
++        for i, term in enumerate(expr.args):
++            coeff, mat = term.as_coeff_mmul()
++            coeff = S(coeff)
++            if coeff.could_extract_minus_sign():
++                term = mat if coeff == -1 else Mul(-coeff, mat, evaluate=False)
++                pform = self._print(term)
++                pforms.append(pretty_negative(pform, i))
++            else:
++                pform = self._print(term)
++                pforms.append(pform)
++
++        return prettyForm.__add__(*pforms)
+ 
+     def _print_MatMul(self, expr):
+         args = list(expr.args)
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index 0baefe0f7..a89e77f7e 100644
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -312,8 +312,29 @@ def _print_HadamardProduct(self, expr):
+             for arg in expr.args])
+ 
+     def _print_MatAdd(self, expr):
+-        return ' + '.join([self.parenthesize(arg, precedence(expr))
+-            for arg in expr.args])
++        terms = list(expr.args)
++
++        PREC = precedence(expr)
++        result = ''
++        for i, term in enumerate(terms):
++            coeff, mat = term.as_coeff_mmul()
++            coeff = S(coeff)
++            if coeff.could_extract_minus_sign():
++                if i == 0:
++                    result += '-'
++                else:
++                    result += ' - '
++                term = mat if coeff == -1 else Mul(-coeff, mat, evaluate=False)
++            else:
++                if i != 0:
++                    result += ' + '
++
++            t = self._print(term)
++            if precedence(term) < PREC:
++                t = '(%s)' % t
++            result += t
++
++        return result
+ 
+     def _print_NaN(self, expr):
+         return 'nan'

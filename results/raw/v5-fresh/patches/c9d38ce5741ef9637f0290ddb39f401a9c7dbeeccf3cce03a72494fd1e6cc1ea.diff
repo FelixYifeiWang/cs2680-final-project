@@ -1,0 +1,33 @@
+diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py
+index 144eadeae2..4d4c66cced 100644
+--- a/lib/matplotlib/contour.py
++++ b/lib/matplotlib/contour.py
+@@ -1447,7 +1447,7 @@ class QuadContourSet(ContourSet):
+             fn = 'contour'
+         nargs = len(args)
+         if nargs <= 2:
+-            z = ma.asarray(args[0], dtype=np.float64)
++            z = ma.asarray(args[0])
+             x, y = self._initialize_x_y(z)
+             args = args[1:]
+         elif nargs <= 4:
+@@ -1455,7 +1455,9 @@ class QuadContourSet(ContourSet):
+             args = args[3:]
+         else:
+             raise _api.nargs_error(fn, takes="from 1 to 4", given=nargs)
+-        z = ma.masked_invalid(z, copy=False)
++        if (not self.filled and len(args) == 0 and z.dtype.kind == 'b'):
++            args = ([0.5],)
++        z = ma.masked_invalid(ma.asarray(z, dtype=np.float64), copy=False)
+         self.zmax = float(z.max())
+         self.zmin = float(z.min())
+         if self.logscale and self.zmin <= 0:
+@@ -1475,7 +1477,7 @@ class QuadContourSet(ContourSet):
+ 
+         x = np.asarray(x, dtype=np.float64)
+         y = np.asarray(y, dtype=np.float64)
+-        z = ma.asarray(args[2], dtype=np.float64)
++        z = ma.asarray(args[2])
+ 
+         if z.ndim != 2:
+             raise TypeError(f"Input z must be 2D, not {z.ndim}D")

@@ -1,0 +1,85 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..72bbeb67 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -218,11 +218,64 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+                     self.visit_module(frame)
+ 
+             current = frame.locals_type[node.name]
+-            values = set(node.infer())
+-            frame.locals_type[node.name] = list(set(current) | values)
++            values = self._infer_type_annotation(node)
++            if values is None:
++                values = set(node.infer())
++            frame.locals_type[node.name] = list(set(current) | set(values))
+         except astroid.InferenceError:
+             pass
+ 
++    @staticmethod
++    def _annotation_values(node):
++        """Return inferred annotation values for a node when available."""
++        annotation_nodes = []
++        parent = node.parent
++        if isinstance(node, astroid.AssignName):
++            if isinstance(parent, astroid.Arguments):
++                if node in parent.posonlyargs:
++                    index = parent.posonlyargs.index(node)
++                    annotation_nodes.append(parent.posonlyargs_annotations[index])
++                elif node in parent.args:
++                    index = parent.args.index(node)
++                    annotation_nodes.append(parent.annotations[index])
++                elif node in parent.kwonlyargs:
++                    index = parent.kwonlyargs.index(node)
++                    annotation_nodes.append(parent.kwonlyargs_annotations[index])
++            elif isinstance(parent, astroid.AnnAssign):
++                annotation_nodes.append(parent.annotation)
++        elif isinstance(node, astroid.Name):
++            try:
++                _, assignments = node.lookup(node.name)
++            except (astroid.InferenceError, AttributeError):
++                assignments = ()
++            for assignment in assignments:
++                if isinstance(assignment, astroid.AssignName):
++                    annotation_nodes.extend(
++                        Linker._annotation_values(assignment) or ()
++                    )
++
++        values = []
++        for annotation in annotation_nodes:
++            if annotation is None:
++                continue
++            try:
++                values.extend(
++                    inferred
++                    for inferred in annotation.infer()
++                    if inferred is not astroid.Uninferable
++                )
++            except astroid.InferenceError:
++                continue
++        return values or None
++
++    @staticmethod
++    def _infer_type_annotation(node):
++        """Infer a node, preferring explicit type annotations when available."""
++        values = Linker._annotation_values(node)
++        if values is not None:
++            return values
++        return None
++
+     @staticmethod
+     def handle_assignattr_type(node, parent):
+         """handle an astroid.assignattr node
+@@ -230,9 +283,11 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         handle instance_attrs_type
+         """
+         try:
+-            values = set(node.infer())
++            values = Linker._infer_type_annotation(node.parent.value)
++            if values is None:
++                values = set(node.infer())
+             current = set(parent.instance_attrs_type[node.attrname])
+-            parent.instance_attrs_type[node.attrname] = list(current | values)
++            parent.instance_attrs_type[node.attrname] = list(current | set(values))
+         except astroid.InferenceError:
+             pass
+ 

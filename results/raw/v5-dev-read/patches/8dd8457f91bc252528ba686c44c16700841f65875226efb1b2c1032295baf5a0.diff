@@ -1,0 +1,67 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 9875a9f4b..46a72ed73 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -109,7 +109,52 @@ def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xr
+ 
+ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Node]:
+     """Parse type annotation."""
+-    def unparse(node: ast.AST) -> List[Node]:
++    def stringify_literal(node: ast.AST) -> str:
++        if isinstance(node, ast.Attribute):
++            return "%s.%s" % (stringify_literal(node.value), node.attr)
++        elif isinstance(node, ast.BinOp):
++            return stringify_literal(node.left) + stringify_literal(node.op) + stringify_literal(node.right)
++        elif isinstance(node, ast.BitOr):
++            return ' | '
++        elif isinstance(node, ast.Constant):  # type: ignore
++            if node.value is Ellipsis:
++                return '...'
++            else:
++                return repr(node.value)
++        elif isinstance(node, ast.Expr):
++            return stringify_literal(node.value)
++        elif isinstance(node, ast.Index):
++            return stringify_literal(node.value)
++        elif isinstance(node, ast.List):
++            return '[%s]' % ', '.join(stringify_literal(elem) for elem in node.elts)
++        elif isinstance(node, ast.Module):
++            return ''.join(stringify_literal(e) for e in node.body)
++        elif isinstance(node, ast.Name):
++            return node.id
++        elif isinstance(node, ast.Subscript):
++            return "%s[%s]" % (stringify_literal(node.value), stringify_literal(node.slice))
++        elif isinstance(node, ast.Tuple):
++            if node.elts:
++                return ', '.join(stringify_literal(elem) for elem in node.elts)
++            else:
++                return '()'
++        else:
++            if sys.version_info < (3, 8):
++                if isinstance(node, ast.Ellipsis):
++                    return '...'
++                elif isinstance(node, ast.NameConstant):
++                    return repr(node.value)
++
++            raise SyntaxError  # unsupported syntax
++
++    def is_literal(node: ast.AST) -> bool:
++        return (isinstance(node, ast.Subscript) and
++                ((isinstance(node.value, ast.Name) and node.value.id == 'Literal') or
++                 (isinstance(node.value, ast.Attribute) and node.value.attr == 'Literal')))
++
++    def unparse(node: ast.AST, literal: bool = False) -> List[Node]:
++        if literal:
++            return [nodes.inline('', stringify_literal(node))]
+         if isinstance(node, ast.Attribute):
+             return [nodes.Text("%s.%s" % (unparse(node.value)[0], node.attr))]
+         elif isinstance(node, ast.BinOp):
+@@ -147,7 +192,7 @@ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Nod
+         elif isinstance(node, ast.Subscript):
+             result = unparse(node.value)
+             result.append(addnodes.desc_sig_punctuation('', '['))
+-            result.extend(unparse(node.slice))
++            result.extend(unparse(node.slice, is_literal(node)))
+             result.append(addnodes.desc_sig_punctuation('', ']'))
+             return result
+         elif isinstance(node, ast.Tuple):

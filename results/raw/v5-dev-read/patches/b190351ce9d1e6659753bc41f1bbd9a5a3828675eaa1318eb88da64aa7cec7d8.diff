@@ -1,0 +1,132 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..bf801123 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -189,6 +189,71 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+     link_class = visit_classdef
+     link_function = visit_functiondef
+ 
++    @staticmethod
++    def _argument_annotation(function, argname):
++        """Return the annotation node for an argument name if available."""
++        args = function.args
++        for arg_list, annotations in (
++            (
++                getattr(args, "posonlyargs", ()),
++                getattr(args, "posonlyargs_annotations", ()),
++            ),
++            (getattr(args, "args", ()), getattr(args, "annotations", ())),
++            (
++                getattr(args, "kwonlyargs", ()),
++                getattr(args, "kwonlyargs_annotations", ()),
++            ),
++        ):
++            for arg, annotation in zip(arg_list, annotations):
++                if arg.name == argname:
++                    return annotation
++        vararg = getattr(args, "vararg", None)
++        if vararg is not None and vararg.name == argname:
++            return getattr(args, "varargannotation", None)
++        kwarg = getattr(args, "kwarg", None)
++        if kwarg is not None and kwarg.name == argname:
++            return getattr(args, "kwargannotation", None)
++        return None
++
++    @classmethod
++    def _get_annotation(cls, node):
++        """Return an explicit type annotation for an assignment target."""
++        parent = node.parent
++        if isinstance(parent, astroid.AnnAssign):
++            return parent.annotation
++        if not isinstance(parent, astroid.Assign):
++            return None
++        value = parent.value
++        if not isinstance(value, astroid.Name):
++            return None
++        scope, assignments = value.lookup(value.name)
++        if not isinstance(scope, astroid.FunctionDef):
++            return None
++        for assignment in assignments:
++            if isinstance(assignment, astroid.AssignName):
++                annotation = cls._argument_annotation(scope, assignment.name)
++                if annotation is not None:
++                    return annotation
++        return None
++
++    @classmethod
++    def _infer_node_types(cls, node, annotation=None):
++        """Return inferred values for a node, preferring explicit annotations."""
++        try:
++            inferred = list(set((annotation or node).infer()))
++        except astroid.InferenceError:
++            inferred = []
++        if inferred and (
++            annotation is None or any(value is not astroid.Uninferable for value in inferred)
++        ):
++            return inferred
++        if annotation is None:
++            return inferred
++        try:
++            return list(set(node.infer()))
++        except astroid.InferenceError:
++            return []
++
+     def visit_assignname(self, node):
+         """visit an astroid.AssignName node
+ 
+@@ -205,23 +270,21 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+             # the name has been defined as 'global' in the frame and belongs
+             # there.
+             frame = node.root()
+-        try:
+-            if not hasattr(frame, "locals_type"):
+-                # If the frame doesn't have a locals_type yet,
+-                # it means it wasn't yet visited. Visit it now
+-                # to add what's missing from it.
+-                if isinstance(frame, astroid.ClassDef):
+-                    self.visit_classdef(frame)
+-                elif isinstance(frame, astroid.FunctionDef):
+-                    self.visit_functiondef(frame)
+-                else:
+-                    self.visit_module(frame)
+-
+-            current = frame.locals_type[node.name]
+-            values = set(node.infer())
+-            frame.locals_type[node.name] = list(set(current) | values)
+-        except astroid.InferenceError:
+-            pass
++        if not hasattr(frame, "locals_type"):
++            # If the frame doesn't have a locals_type yet,
++            # it means it wasn't yet visited. Visit it now
++            # to add what's missing from it.
++            if isinstance(frame, astroid.ClassDef):
++                self.visit_classdef(frame)
++            elif isinstance(frame, astroid.FunctionDef):
++                self.visit_functiondef(frame)
++            else:
++                self.visit_module(frame)
++
++        current = set(frame.locals_type[node.name])
++        annotation = self._get_annotation(node)
++        values = self._infer_node_types(node, annotation)
++        frame.locals_type[node.name] = list(current | set(values))
+ 
+     @staticmethod
+     def handle_assignattr_type(node, parent):
+@@ -229,12 +292,10 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+ 
+         handle instance_attrs_type
+         """
+-        try:
+-            values = set(node.infer())
+-            current = set(parent.instance_attrs_type[node.attrname])
+-            parent.instance_attrs_type[node.attrname] = list(current | values)
+-        except astroid.InferenceError:
+-            pass
++        annotation = Linker._get_annotation(node)
++        values = Linker._infer_node_types(node, annotation)
++        current = set(parent.instance_attrs_type[node.attrname])
++        parent.instance_attrs_type[node.attrname] = list(current | set(values))
+ 
+     def visit_import(self, node):
+         """visit an astroid.Import node

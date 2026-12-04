@@ -1,0 +1,81 @@
+diff --git a/pylint/config/__init__.py b/pylint/config/__init__.py
+index 84774d0e..ed94b3f2 100644
+--- a/pylint/config/__init__.py
++++ b/pylint/config/__init__.py
+@@ -60,10 +60,16 @@ if "PYLINTHOME" in os.environ:
+     PYLINT_HOME = os.environ["PYLINTHOME"]
+     if USER_HOME == "~":
+         USER_HOME = os.path.dirname(PYLINT_HOME)
+-elif USER_HOME == "~":
+-    PYLINT_HOME = ".pylint.d"
+ else:
+-    PYLINT_HOME = os.path.join(USER_HOME, ".pylint.d")
++    data_home = os.environ.get("XDG_DATA_HOME")
++    if not data_home:
++        if USER_HOME == "~":
++            PYLINT_HOME = ".pylint.d"
++        else:
++            data_home = os.path.join(USER_HOME, ".local", "share")
++            PYLINT_HOME = os.path.join(data_home, "pylint")
++    else:
++        PYLINT_HOME = os.path.join(data_home, "pylint")
+ 
+ 
+ def _get_pdata_path(base_name, recurs):
+@@ -83,7 +89,7 @@ def load_results(base):
+ def save_results(results, base):
+     if not os.path.exists(PYLINT_HOME):
+         try:
+-            os.mkdir(PYLINT_HOME)
++            os.makedirs(PYLINT_HOME, exist_ok=True)
+         except OSError:
+             print("Unable to create directory %s" % PYLINT_HOME, file=sys.stderr)
+     data_file = _get_pdata_path(base, 1)
+@@ -110,8 +116,9 @@ ENV_HELP = (
+ The following environment variables are used:
+     * PYLINTHOME
+     Path to the directory where persistent data for the run will be stored. If
+-not found, it defaults to ~/.pylint.d/ or .pylint.d (in the current working
+-directory).
++not found, it defaults to $XDG_DATA_HOME/pylint or $HOME/.local/share/pylint.
++If the home directory cannot be determined, it falls back to .pylint.d in the
++current working directory.
+     * PYLINTRC
+     Path to the configuration file. See the documentation for the method used
+ to search for configuration file.
+diff --git a/pylint/config/find_default_config_files.py b/pylint/config/find_default_config_files.py
+index 2a8937e5..99312146 100644
+--- a/pylint/config/find_default_config_files.py
++++ b/pylint/config/find_default_config_files.py
+@@ -30,6 +30,18 @@ def _cfg_has_config(path):
+     return any(section.startswith("pylint.") for section in parser.sections())
+ 
+ 
++def _get_xdg_config_home():
++    config_home = os.environ.get("XDG_CONFIG_HOME")
++    if config_home:
++        return config_home
++
++    user_home = os.path.expanduser("~")
++    if user_home == "~":
++        return None
++
++    return os.path.join(user_home, ".config")
++
++
+ def find_default_config_files():
+     """Find all possible config files."""
+     rc_names = ("pylintrc", ".pylintrc")
+@@ -56,6 +68,12 @@ def find_default_config_files():
+         if os.path.isfile(os.environ["PYLINTRC"]):
+             yield os.environ["PYLINTRC"]
+     else:
++        config_home = _get_xdg_config_home()
++        if config_home is not None:
++            home_rc = os.path.join(config_home, "pylint", "pylintrc")
++            if os.path.isfile(home_rc):
++                yield home_rc
++
+         user_home = os.path.expanduser("~")
+         if user_home not in ("~", "/root"):
+             home_rc = os.path.join(user_home, ".pylintrc")

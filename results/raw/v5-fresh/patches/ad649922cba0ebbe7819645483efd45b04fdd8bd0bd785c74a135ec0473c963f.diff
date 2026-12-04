@@ -1,0 +1,35 @@
+diff --git a/sympy/core/power.py b/sympy/core/power.py
+index 02ec6480c..b2365910e 100644
+--- a/sympy/core/power.py
++++ b/sympy/core/power.py
+@@ -828,6 +828,14 @@ def _eval_expand_power_base(self, **hints):
+ 
+         b = self.base
+         e = self.exp
++
++        try:
++            from sympy.physics.quantum.tensorproduct import TensorProduct
++        except ImportError:
++            TensorProduct = None
++        if TensorProduct is not None and isinstance(b, TensorProduct):
++            return TensorProduct(*[i**e for i in b.args])
++
+         if not b.is_Mul:
+             return self
+ 
+diff --git a/sympy/physics/quantum/tensorproduct.py b/sympy/physics/quantum/tensorproduct.py
+index 9dd10d219..eb298908b 100644
+--- a/sympy/physics/quantum/tensorproduct.py
++++ b/sympy/physics/quantum/tensorproduct.py
+@@ -382,7 +382,10 @@ def tensor_product_simp(e, **hints):
+     if isinstance(e, Add):
+         return Add(*[tensor_product_simp(arg) for arg in e.args])
+     elif isinstance(e, Pow):
+-        return tensor_product_simp(e.base) ** e.exp
++        base = tensor_product_simp(e.base)
++        if isinstance(base, TensorProduct):
++            return TensorProduct(*[arg**e.exp for arg in base.args])
++        return base ** e.exp
+     elif isinstance(e, Mul):
+         return tensor_product_simp_Mul(e)
+     elif isinstance(e, Commutator):

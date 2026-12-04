@@ -1,0 +1,118 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index 8253b2f68..834cca6cc 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -1477,8 +1477,21 @@ def _print_Adjoint(self, expr):
+             return r"%s^\dagger" % self._print(mat)
+ 
+     def _print_MatAdd(self, expr):
+-        terms = list(expr.args)
+-        tex = " + ".join(map(self._print, terms))
++        tex = ""
++        for i, term in enumerate(expr.args):
++            negative = term.could_extract_minus_sign()
++            if negative:
++                if term.is_MatMul and term.args[0].is_Number and term.args[0].is_negative:
++                    term = term.func(*term.args[1:])
++                else:
++                    term = -term
++                if i == 0:
++                    tex += "-"
++                else:
++                    tex += " - "
++            elif i != 0:
++                tex += " + "
++            tex += self._print(term)
+         return tex
+ 
+     def _print_MatMul(self, expr):
+@@ -1488,6 +1501,10 @@ def parens(x):
+             if isinstance(x, (Add, MatAdd, HadamardProduct)):
+                 return r"\left(%s\right)" % self._print(x)
+             return self._print(x)
++
++        if expr.args and expr.args[0].is_Number and expr.args[0].is_negative:
++            expr = expr.func(*expr.args[1:])
++            return '-' + ' '.join(map(parens, expr.args))
+         return ' '.join(map(parens, expr.args))
+ 
+     def _print_Mod(self, expr, exp=None):
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index db24f4c61..2770a281d 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -819,7 +819,35 @@ def _print_BlockMatrix(self, B):
+         return self._print(B.blocks)
+ 
+     def _print_MatAdd(self, expr):
+-        return self._print_seq(expr.args, None, None, ' + ')
++        def pretty_negative(pform, index):
++            if index == 0:
++                if pform.height() > 1:
++                    pform_neg = '- '
++                else:
++                    pform_neg = '-'
++            else:
++                pform_neg = ' - '
++
++            if (pform.binding > prettyForm.NEG
++                or pform.binding == prettyForm.ADD):
++                p = stringPict(*pform.parens())
++            else:
++                p = pform
++            p = stringPict.next(pform_neg, p)
++            return prettyForm(binding=prettyForm.NEG, *p)
++
++        pforms = []
++        for i, term in enumerate(expr.args):
++            negative = term.could_extract_minus_sign()
++            if negative:
++                if term.is_MatMul and term.args[0].is_Number and term.args[0].is_negative:
++                    term = term.func(*term.args[1:])
++                else:
++                    term = -term
++                pforms.append(pretty_negative(self._print(term), i))
++            else:
++                pforms.append(self._print(term))
++        return prettyForm.__add__(*pforms)
+ 
+     def _print_MatMul(self, expr):
+         args = list(expr.args)
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index 0baefe0f7..5ee0903a0 100644
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -304,6 +304,10 @@ def _print_Mul(self, expr):
+             return sign + '*'.join(a_str) + "/(%s)" % '*'.join(b_str)
+ 
+     def _print_MatMul(self, expr):
++        if expr.args and expr.args[0].is_Number and expr.args[0].is_negative:
++            expr = expr.func(*expr.args[1:])
++            return '-' + '*'.join([self.parenthesize(arg, precedence(expr))
++                for arg in expr.args])
+         return '*'.join([self.parenthesize(arg, precedence(expr))
+             for arg in expr.args])
+ 
+@@ -312,8 +316,20 @@ def _print_HadamardProduct(self, expr):
+             for arg in expr.args])
+ 
+     def _print_MatAdd(self, expr):
+-        return ' + '.join([self.parenthesize(arg, precedence(expr))
+-            for arg in expr.args])
++        terms = []
++        for i, term in enumerate(expr.args):
++            negative = term.could_extract_minus_sign()
++            if negative:
++                if term.is_MatMul and term.args[0].is_Number and term.args[0].is_negative:
++                    term = term.func(*term.args[1:])
++                else:
++                    term = -term
++            if i == 0:
++                prefix = '-' if negative else ''
++            else:
++                prefix = '- ' if negative else '+ '
++            terms.append(prefix + self.parenthesize(term, precedence(expr)))
++        return ' '.join(terms)
+ 
+     def _print_NaN(self, expr):
+         return 'nan'

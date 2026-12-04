@@ -1,0 +1,19 @@
+diff --git a/sympy/core/mod.py b/sympy/core/mod.py
+index eae25630c..e7f7fc390 100644
+--- a/sympy/core/mod.py
++++ b/sympy/core/mod.py
+@@ -88,6 +88,14 @@ def doit(p, q):
+                             return -d + q
+                     break
+ 
++        if q.is_Integer and p.is_integer and isinstance(p, Mul):
++            coeff, terms = p.as_coeff_Mul()
++            if coeff.is_Integer:
++                coeff %= q
++                if coeff == 0:
++                    return S.Zero
++                p = coeff*terms
++
+         rv = doit(p, q)
+         if rv is not None:
+             return rv

@@ -1,0 +1,36 @@
+diff --git a/sympy/matrices/common.py b/sympy/matrices/common.py
+index 7ef51bc84..28d635a72 100755
+--- a/sympy/matrices/common.py
++++ b/sympy/matrices/common.py
+@@ -377,8 +377,13 @@ def hstack(cls, *args):
+         if len(args) == 0:
+             return cls._new()
+ 
+-        kls = type(args[0])
+-        return reduce(kls.row_join, args)
++        # Build the result incrementally so that null matrices (including
++        # 0-row matrices) are handled consistently regardless of the backend
++        # implementation of row_join.
++        rv = args[0]
++        for m in args[1:]:
++            rv = rv.row_join(m)
++        return rv
+ 
+     def reshape(self, rows, cols):
+         """Reshape the matrix. Total number of elements must remain the same.
+@@ -600,8 +605,13 @@ def vstack(cls, *args):
+         if len(args) == 0:
+             return cls._new()
+ 
+-        kls = type(args[0])
+-        return reduce(kls.col_join, args)
++        # Build the result incrementally so that null matrices (including
++        # 0-column matrices) are handled consistently regardless of the backend
++        # implementation of col_join.
++        rv = args[0]
++        for m in args[1:]:
++            rv = rv.col_join(m)
++        return rv
+ 
+ 
+ class MatrixSpecial(MatrixRequired):

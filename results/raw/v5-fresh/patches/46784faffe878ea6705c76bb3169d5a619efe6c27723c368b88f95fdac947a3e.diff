@@ -1,0 +1,12 @@
+diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py
+index 773f545af..3792bdbe6 100644
+--- a/src/_pytest/unittest.py
++++ b/src/_pytest/unittest.py
+@@ -179,6 +179,7 @@ class TestCaseFunction(Function):
+             skip(reason)
+         except skip.Exception:
+             self._store[skipped_by_mark_key] = True
++            self._explicit_tearDown = None
+             self._addexcinfo(sys.exc_info())
+ 
+     def addExpectedFailure(self, testcase, rawexcinfo, reason=""):

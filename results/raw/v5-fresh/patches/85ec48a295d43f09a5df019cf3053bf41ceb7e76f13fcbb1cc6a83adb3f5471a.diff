@@ -1,0 +1,40 @@
+diff --git a/sklearn/ensemble/voting.py b/sklearn/ensemble/voting.py
+index 7afa7180c..fe5253659 100755
+--- a/sklearn/ensemble/voting.py
++++ b/sklearn/ensemble/voting.py
+@@ -78,26 +78,29 @@ class _BaseVoting(_BaseComposition, TransformerMixin):
+ 
+         if sample_weight is not None:
+             for name, step in self.estimators:
++                if step is None:
++                    continue
+                 if not has_fit_parameter(step, 'sample_weight'):
+                     raise ValueError('Underlying estimator \'%s\' does not'
+                                      ' support sample weights.' % name)
+ 
+-        names, clfs = zip(*self.estimators)
++        names, _ = zip(*self.estimators)
+         self._validate_names(names)
+ 
+-        n_isnone = np.sum([clf is None for _, clf in self.estimators])
+-        if n_isnone == len(self.estimators):
++        estimators = [(name, clf) for name, clf in self.estimators
++                      if clf is not None]
++        if len(estimators) == 0:
+             raise ValueError('All estimators are None. At least one is '
+                              'required!')
+ 
+         self.estimators_ = Parallel(n_jobs=self.n_jobs)(
+                 delayed(_parallel_fit_estimator)(clone(clf), X, y,
+                                                  sample_weight=sample_weight)
+-                for clf in clfs if clf is not None)
++                for _, clf in estimators)
+ 
+         self.named_estimators_ = Bunch()
+-        for k, e in zip(self.estimators, self.estimators_):
+-            self.named_estimators_[k[0]] = e
++        for name, e in zip((name for name, _ in estimators), self.estimators_):
++            self.named_estimators_[name] = e
+         return self
+ 
+     def set_params(self, **params):

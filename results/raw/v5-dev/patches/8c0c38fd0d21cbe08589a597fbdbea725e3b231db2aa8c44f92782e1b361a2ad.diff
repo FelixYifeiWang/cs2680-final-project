@@ -1,0 +1,40 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 802fd3c997..eaf7ef128f 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -1218,6 +1218,16 @@ class _AxesBase(martist.Artist):
+             except TypeError:
+                 pass
+ 
++        if hasattr(self, '_subplotspec') and (
++                self.get_shared_x_axes().joined(self, self) or
++                self.get_shared_y_axes().joined(self, self)):
++            # Re-apply the shared-axis label/tick visibility that may have been
++            # cleared by xaxis/yaxis.clear().
++            if hasattr(self, '_label_outer_xaxis'):
++                self._label_outer_xaxis()
++            if hasattr(self, '_label_outer_yaxis'):
++                self._label_outer_yaxis()
++
+         # update the minor locator for x and y axis based on rcParams
+         if mpl.rcParams['xtick.minor.visible']:
+             self.xaxis.set_minor_locator(mticker.AutoMinorLocator())
+diff --git a/lib/matplotlib/axis.py b/lib/matplotlib/axis.py
+index 887cf97ef1..1ba896d687 100644
+--- a/lib/matplotlib/axis.py
++++ b/lib/matplotlib/axis.py
+@@ -775,12 +775,14 @@ class Axis(martist.Artist):
+ 
+     def _reset_major_tick_kw(self):
+         self._major_tick_kw.clear()
++        self._major_tick_kw.update(tick1On=True, tick2On=False)
+         self._major_tick_kw['gridOn'] = (
+                 mpl.rcParams['axes.grid'] and
+                 mpl.rcParams['axes.grid.which'] in ('both', 'major'))
+ 
+     def _reset_minor_tick_kw(self):
+         self._minor_tick_kw.clear()
++        self._minor_tick_kw.update(tick1On=True, tick2On=False)
+         self._minor_tick_kw['gridOn'] = (
+                 mpl.rcParams['axes.grid'] and
+                 mpl.rcParams['axes.grid.which'] in ('both', 'minor'))

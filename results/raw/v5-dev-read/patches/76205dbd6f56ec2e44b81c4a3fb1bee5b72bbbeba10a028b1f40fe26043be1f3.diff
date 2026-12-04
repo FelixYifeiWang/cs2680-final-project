@@ -1,0 +1,47 @@
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..c9ea987 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -377,7 +377,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+                     else:
+                         content_type = 'application/x-www-form-urlencoded'
+ 
+-            self.prepare_content_length(body)
++            self.prepare_content_length(body, self.method)
+ 
+             # Add content-type if it wasn't explicitly provided.
+             if (content_type) and (not 'content-type' in self.headers):
+@@ -385,14 +385,16 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+ 
+         self.body = body
+ 
+-    def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
+-        if hasattr(body, 'seek') and hasattr(body, 'tell'):
+-            body.seek(0, 2)
+-            self.headers['Content-Length'] = str(body.tell())
+-            body.seek(0, 0)
+-        elif body is not None:
+-            self.headers['Content-Length'] = str(len(body))
++    def prepare_content_length(self, body, method=None):
++        if body is not None:
++            if hasattr(body, 'seek') and hasattr(body, 'tell'):
++                body.seek(0, 2)
++                self.headers['Content-Length'] = str(body.tell())
++                body.seek(0, 0)
++            else:
++                self.headers['Content-Length'] = str(len(body))
++        elif method not in ('GET', 'HEAD'):
++            self.headers['Content-Length'] = '0'
+ 
+     def prepare_auth(self, auth):
+         """Prepares the given HTTP auth data."""
+@@ -408,7 +410,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+             self.__dict__.update(r.__dict__)
+ 
+             # Recompute Content-Length
+-            self.prepare_content_length(self.body)
++            self.prepare_content_length(self.body, self.method)
+ 
+     def prepare_cookies(self, cookies):
+         """Prepares the given HTTP cookie data."""

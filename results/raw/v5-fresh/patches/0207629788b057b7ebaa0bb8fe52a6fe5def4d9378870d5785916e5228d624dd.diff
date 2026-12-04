@@ -1,0 +1,38 @@
+diff --git a/lib/matplotlib/texmanager.py b/lib/matplotlib/texmanager.py
+index 62aca98a32..41416c94b1 100644
+--- a/lib/matplotlib/texmanager.py
++++ b/lib/matplotlib/texmanager.py
+@@ -211,6 +211,33 @@ class TexManager:
+                    'monospace': r'{\ttfamily %s}'}.get(self._font_family,
+                                                        r'{\rmfamily %s}')
+ 
++        def _preserve_mathdefault_spaces(s):
++            needle = r'\mathdefault{'
++            pieces = []
++            i = 0
++            while True:
++                j = s.find(needle, i)
++                if j < 0:
++                    pieces.append(s[i:])
++                    return "".join(pieces)
++                pieces.append(s[i:j + len(needle)])
++                k = j + len(needle)
++                depth = 1
++                while k < len(s) and depth:
++                    if s[k] == "{":
++                        depth += 1
++                    elif s[k] == "}":
++                        depth -= 1
++                    k += 1
++                pieces.append(s[j + len(needle):k - 1].replace(" ", r"\ "))
++                pieces.append("}")
++                i = k
++
++        # Matplotlib date formatters may emit spaces inside ``\mathdefault``
++        # wrappers. Preserve those spaces when generating TeX so datetime
++        # labels and offsets keep their visual separation under usetex.
++        tex = _preserve_mathdefault_spaces(tex)
++
+         Path(texfile).write_text(
+             r"""
+ %s

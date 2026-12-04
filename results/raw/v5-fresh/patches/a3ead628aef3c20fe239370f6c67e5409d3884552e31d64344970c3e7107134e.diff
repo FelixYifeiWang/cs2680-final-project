@@ -1,0 +1,71 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index f4bc58b69..0339c7974 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -215,17 +215,63 @@ def _parse_arglist(arglist: str, env: BuildEnvironment = None) -> addnodes.desc_
+     return params
+ 
+ 
++def _split_pseudo_arglist(arglist: str) -> List[str]:
++    """Split a pseudo signature argument list on top-level commas.
++
++    The pseudo grammar allows optional groups expressed with square brackets,
++    but the actual parameter values may also contain commas inside Python
++    expressions such as tuple or dict defaults.  We therefore only split on
++    commas that are outside of any nested parentheses/braces and outside of
++    string literals.
++    """
++    arguments = []
++    current = []
++    nesting_depth = 0
++    quote = None  # type: Optional[str]
++    escaped = False
++
++    for char in arglist:
++        if quote is not None:
++            current.append(char)
++            if escaped:
++                escaped = False
++            elif char == '\\':
++                escaped = True
++            elif char == quote:
++                quote = None
++            continue
++
++        if char in ('"', "'"):
++            quote = char
++            current.append(char)
++        elif char in '({':
++            nesting_depth += 1
++            current.append(char)
++        elif char in ')}':
++            if nesting_depth > 0:
++                nesting_depth -= 1
++            current.append(char)
++        elif char == ',' and nesting_depth == 0:
++            arguments.append(''.join(current).strip())
++            current = []
++        else:
++            current.append(char)
++
++    arguments.append(''.join(current).strip())
++    return arguments
++
++
+ def _pseudo_parse_arglist(signode: desc_signature, arglist: str) -> None:
+     """"Parse" a list of arguments separated by commas.
+ 
+     Arguments can have "optional" annotations given by enclosing them in
+-    brackets.  Currently, this will split at any comma, even if it's inside a
+-    string literal (e.g. default argument value).
++    brackets.  Commas inside nested Python expressions such as tuple default
++    values are ignored.
+     """
+     paramlist = addnodes.desc_parameterlist()
+     stack = [paramlist]  # type: List[Element]
+     try:
+-        for argument in arglist.split(','):
++        for argument in _split_pseudo_arglist(arglist):
+             argument = argument.strip()
+             ends_open = ends_close = 0
+             while argument.startswith('['):

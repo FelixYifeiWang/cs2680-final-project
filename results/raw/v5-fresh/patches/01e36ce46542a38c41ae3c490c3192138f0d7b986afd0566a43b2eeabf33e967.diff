@@ -1,0 +1,78 @@
+diff --git a/sympy/printing/mathml.py b/sympy/printing/mathml.py
+index 3f8b8d49e..a051f1ce4 100644
+--- a/sympy/printing/mathml.py
++++ b/sympy/printing/mathml.py
+@@ -59,11 +59,20 @@ def doprint(self, expr):
+         Prints the expression as MathML.
+         """
+         mathML = Printer._print(self, expr)
++        mathML = self._fixup_mathml(mathML)
+         unistr = mathML.toxml()
+         xmlbstr = unistr.encode('ascii', 'xmlcharrefreplace')
+         res = xmlbstr.decode()
+         return res
+ 
++    def _fixup_mathml(self, mathML):
++        """Hook for post-processing the generated MathML DOM tree.
++
++        By default the DOM is returned unchanged. Presentation MathML
++        overrides this to normalize a few structures before serialization.
++        """
++        return mathML
++
+     def apply_patch(self):
+         # Applying the patch of xml.dom.minidom bug
+         # Date: 2011-11-18
+@@ -481,6 +490,44 @@ class MathMLPresentationPrinter(MathMLPrinterBase):
+     """
+     printmethod = "_mathml_presentation"
+ 
++    def _fixup_mathml(self, mathML):
++        """Normalize presentation MathML before serialization.
++
++        The symbol printer historically wrapped subscript/superscript
++        structures in an outer <mi> node. That is not valid presentation
++        MathML and some renderers (notably Safari) can hide those symbols.
++        Unwrap the outer <mi> and, if any attributes are present, move them
++        to the base identifier.
++        """
++
++        def is_element(node, tag):
++            return (getattr(node, 'nodeType', None) == node.ELEMENT_NODE and
++                    getattr(node, 'tagName', None) == tag)
++
++        def recurse(node):
++            for child in list(node.childNodes):
++                if getattr(child, 'nodeType', None) == child.ELEMENT_NODE:
++                    new_child = recurse(child)
++                    if new_child is not child:
++                        node.replaceChild(new_child, child)
++
++            if (is_element(node, 'mi') and len(node.childNodes) == 1 and
++                    getattr(node.childNodes[0], 'nodeType', None) == node.ELEMENT_NODE and
++                    node.childNodes[0].tagName in ('msub', 'msup', 'msubsup')):
++                wrapper = node.childNodes[0]
++                if node.hasAttributes():
++                    base = wrapper.childNodes[0]
++                    if getattr(base, 'nodeType', None) == base.ELEMENT_NODE:
++                        attrs = node.attributes
++                        for i in range(attrs.length):
++                            attr = attrs.item(i)
++                            base.setAttribute(attr.name, attr.value)
++                return wrapper
++
++            return node
++
++        return recurse(mathML)
++
+     def mathml_tag(self, e):
+         """Returns the MathML tag for an expression."""
+         translate = {
+@@ -959,6 +1006,7 @@ def print_mathml(expr, printer='content', **settings):
+     else:
+         s = MathMLContentPrinter(settings)
+     xml = s._print(sympify(expr))
++    xml = s._fixup_mathml(xml)
+     s.apply_patch()
+     pretty_xml = xml.toprettyxml()
+     s.restore_patch()

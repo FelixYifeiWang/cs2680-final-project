@@ -1,0 +1,21 @@
+diff --git a/lib/matplotlib/dates.py b/lib/matplotlib/dates.py
+index 0766156d64..6a192db857 100644
+--- a/lib/matplotlib/dates.py
++++ b/lib/matplotlib/dates.py
+@@ -595,12 +595,15 @@ def _wrap_in_tex(text):
+     p = r'([a-zA-Z]+)'
+     ret_text = re.sub(p, r'}$\1$\\mathdefault{', text)
+ 
++    # Preserve literal spaces when wrapping in TeX math mode, where they would
++    # otherwise be ignored.
++    ret_text = ret_text.replace(' ', r'\ ')
++
+     # Braces ensure dashes are not spaced like binary operators.
+     ret_text = '$\\mathdefault{'+ret_text.replace('-', '{-}')+'}$'
+     ret_text = ret_text.replace('$\\mathdefault{}$', '')
+     return ret_text
+ 
+-
+ ## date tickers and formatters ###
+ 
+ 

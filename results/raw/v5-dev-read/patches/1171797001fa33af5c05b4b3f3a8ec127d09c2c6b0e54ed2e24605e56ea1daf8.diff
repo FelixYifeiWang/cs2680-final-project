@@ -1,0 +1,93 @@
+diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py
+index 335773c6a..4f5cc6a2d 100644
+--- a/sklearn/utils/_set_output.py
++++ b/sklearn/utils/_set_output.py
+@@ -1,5 +1,6 @@
+ from functools import wraps
+ 
++import numpy as np
+ from scipy.sparse import issparse
+ 
+ from . import check_pandas_support
+@@ -12,6 +13,8 @@ def _wrap_in_pandas_container(
+     *,
+     columns,
+     index=None,
++    dtypes=None,
++    original_input=None,
+ ):
+     """Create a Pandas DataFrame.
+ 
+@@ -36,6 +39,15 @@ def _wrap_in_pandas_container(
+     index : array-like, default=None
+         Index for data.
+ 
++    dtypes : pandas Series, optional
++        Original dtypes indexed by column names. If provided, matching columns
++        in the output will be cast back to these dtypes when possible.
++
++    original_input : pandas DataFrame, optional
++        Original input passed to the wrapped method. This is used to identify
++        output columns whose values are unchanged from the input so their
++        dtypes can be preserved.
++
+     Returns
+     -------
+     dataframe : DataFrame
+@@ -57,9 +69,45 @@ def _wrap_in_pandas_container(
+             data_to_wrap.columns = columns
+         if index is not None:
+             data_to_wrap.index = index
+-        return data_to_wrap
++        output = data_to_wrap
++    else:
++        output = pd.DataFrame(data_to_wrap, index=index, columns=columns)
++
++    if dtypes is None or original_input is None:
++        return output
++
++    if not isinstance(original_input, pd.DataFrame):
++        return output
++
++    if not output.columns.is_unique or not original_input.columns.is_unique:
++        return output
++
++    preserved_dtypes = {}
++    original_columns = original_input.columns
++
++    for output_column in output.columns:
++        output_values = output[output_column].to_numpy()
++        matching_columns = []
++
++        for input_column in original_columns:
++            input_values = original_input[input_column].to_numpy()
++            try:
++                is_match = np.array_equal(output_values, input_values, equal_nan=True)
++            except TypeError:
++                is_match = np.array_equal(output_values, input_values)
++
++            if is_match:
++                matching_columns.append(input_column)
++                if len(matching_columns) > 1:
++                    break
++
++        if len(matching_columns) == 1:
++            preserved_dtypes[output_column] = dtypes[matching_columns[0]]
++
++    if preserved_dtypes:
++        output = output.astype(preserved_dtypes, copy=False)
+ 
+-    return pd.DataFrame(data_to_wrap, index=index, columns=columns)
++    return output
+ 
+ 
+ def _get_output_config(method, estimator=None):
+@@ -131,6 +179,8 @@ def _wrap_data_with_container(method, data_to_wrap, original_input, estimator):
+         data_to_wrap=data_to_wrap,
+         index=getattr(original_input, "index", None),
+         columns=estimator.get_feature_names_out,
++        dtypes=getattr(original_input, "dtypes", None),
++        original_input=original_input,
+     )
+ 
+ 

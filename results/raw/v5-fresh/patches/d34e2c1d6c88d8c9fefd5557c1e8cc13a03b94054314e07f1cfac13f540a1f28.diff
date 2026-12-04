@@ -1,0 +1,48 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 4f0290a4..0bd64147 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -25,7 +25,7 @@ from seaborn._marks.base import Mark
+ from seaborn._stats.base import Stat
+ from seaborn._core.data import PlotData
+ from seaborn._core.moves import Move
+-from seaborn._core.scales import Scale
++from seaborn._core.scales import Scale, Nominal
+ from seaborn._core.subplots import Subplots
+ from seaborn._core.groupby import GroupBy
+ from seaborn._core.properties import PROPERTIES, Property
+@@ -1643,6 +1643,22 @@ class Plotter:
+                     if isinstance(b, str):
+                         hi = cast(float, hi) + 0.5
+                     ax.set(**{f"{axis}lim": (lo, hi)})
++                elif isinstance(self._scales.get(axis_key), Nominal):
++                    levels = getattr(self._scales[axis_key], "_levels", None)
++                    if levels is None:
++                        levels = getattr(ax, f"get_{axis}ticks")()
++                    n = len(levels)
++                    if n:
++                        if axis == "x":
++                            ax.set_xlim(-0.5, n - 0.5, auto=None)
++                        else:
++                            ax.set_ylim(n - 0.5, -0.5, auto=None)
++
++                if isinstance(self._scales.get(axis_key), Nominal):
++                    axis_obj = getattr(ax, f"{axis}axis")
++                    axis_obj.grid(False)
++                    if axis == "y":
++                        axis_obj.set_inverted(True)
+ 
+         engine_default = None if p._target is not None else "tight"
+         layout_engine = p._layout_spec.get("engine", engine_default)
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+index bbd71ec1..79f49180 100644
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -160,6 +160,7 @@ class Nominal(Scale):
+         stringify = np.vectorize(format)
+ 
+         units_seed = categorical_order(data, new.order)
++        new._levels = units_seed
+ 
+         # TODO move to Nominal._get_scale?
+         # TODO this needs some more complicated rethinking about how to pass

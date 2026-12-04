@@ -1,0 +1,39 @@
+diff --git a/django/contrib/auth/base_user.py b/django/contrib/auth/base_user.py
+index 3a4a64ee19..d0356d9072 100755
+--- a/django/contrib/auth/base_user.py
++++ b/django/contrib/auth/base_user.py
+@@ -147,6 +147,9 @@ class AbstractBaseUser(models.Model):
+         except AttributeError:
+             return 'email'
+ 
++    def get_email_field_value(self):
++        return getattr(self, self.get_email_field_name(), '')
++
+     @classmethod
+     def normalize_username(cls, username):
+         return unicodedata.normalize('NFKC', username) if isinstance(username, str) else username
+diff --git a/django/contrib/auth/tokens.py b/django/contrib/auth/tokens.py
+index 93e2d71af2..c1ba534e3d 100755
+--- a/django/contrib/auth/tokens.py
++++ b/django/contrib/auth/tokens.py
+@@ -83,7 +83,9 @@ class PasswordResetTokenGenerator:
+         used:
+         1. The password field will change upon a password reset (even if the
+            same password is chosen, due to password salting).
+-        2. The last_login field will usually be updated very shortly after
++        2. The email field will usually be changed when an account's email
++           address is updated.
++        3. The last_login field will usually be updated very shortly after
+            a password reset.
+         Failing those things, settings.PASSWORD_RESET_TIMEOUT eventually
+         invalidates the token.
+@@ -94,7 +96,8 @@ class PasswordResetTokenGenerator:
+         # Truncate microseconds so that tokens are consistent even if the
+         # database doesn't support microseconds.
+         login_timestamp = '' if user.last_login is None else user.last_login.replace(microsecond=0, tzinfo=None)
+-        return str(user.pk) + user.password + str(login_timestamp) + str(timestamp)
++        email = user.get_email_field_value() if hasattr(user, 'get_email_field_value') else ''
++        return str(user.pk) + user.password + str(login_timestamp) + str(email) + str(timestamp)
+ 
+     def _num_seconds(self, dt):
+         return int((dt - datetime(2001, 1, 1)).total_seconds())

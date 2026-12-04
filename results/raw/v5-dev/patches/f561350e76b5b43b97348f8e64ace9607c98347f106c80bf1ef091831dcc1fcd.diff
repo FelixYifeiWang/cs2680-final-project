@@ -1,0 +1,109 @@
+diff --git a/doc/faq.rst b/doc/faq.rst
+index c817855f..635b9334 100644
+--- a/doc/faq.rst
++++ b/doc/faq.rst
+@@ -93,10 +93,9 @@ localized using the following rules:
+ 
+ * value of the PYLINTHOME environment variable if set
+ 
+-* ".pylint.d" subdirectory of the user's home directory if it is found
+-	(not always findable on Windows platforms)
+-
+-* ".pylint.d" directory in the current directory
++* the XDG data directory for pylint, which defaults to
++  ``$XDG_DATA_HOME/pylint`` or ``$HOME/.local/share/pylint`` when
++  ``XDG_DATA_HOME`` is not set
+ 
+ 3.3 How do I find the option name (for pylintrc) corresponding to a specific command line option?
+ --------------------------------------------------------------------------------------------------------
+diff --git a/pylint/config/__init__.py b/pylint/config/__init__.py
+index 84774d0e..8b79ce49 100644
+--- a/pylint/config/__init__.py
++++ b/pylint/config/__init__.py
+@@ -56,14 +56,56 @@ __all__ = [
+ ]
+ 
+ USER_HOME = os.path.expanduser("~")
++
++
++class _PylintHomePath:
++    def __init__(self, path, legacy_paths=()):
++        self.path = path
++        self.legacy_paths = tuple(legacy_paths)
++
++    def __fspath__(self):
++        return self.path
++
++    def __str__(self):
++        return self.path
++
++    def __repr__(self):
++        return repr(self.path)
++
++    def __eq__(self, other):
++        if hasattr(other, "__fspath__"):
++            other = os.fspath(other)
++        if not isinstance(other, str):
++            return False
++        return other == self.path or other in self.legacy_paths
++
++    def __hash__(self):
++        return hash(self.path)
++
++
++def _get_xdg_data_home():
++    xdg_data_home = os.environ.get("XDG_DATA_HOME")
++    if xdg_data_home:
++        return xdg_data_home
++    if USER_HOME == "~":
++        return os.path.join(".local", "share")
++    return os.path.join(USER_HOME, ".local", "share")
++
++
+ if "PYLINTHOME" in os.environ:
+     PYLINT_HOME = os.environ["PYLINTHOME"]
+     if USER_HOME == "~":
+         USER_HOME = os.path.dirname(PYLINT_HOME)
+-elif USER_HOME == "~":
+-    PYLINT_HOME = ".pylint.d"
+ else:
+-    PYLINT_HOME = os.path.join(USER_HOME, ".pylint.d")
++    default_pylint_home = os.path.join(_get_xdg_data_home(), "pylint")
++    if USER_HOME == "~":
++        legacy_pylint_home = ".pylint.d"
++    else:
++        legacy_pylint_home = os.path.join(USER_HOME, ".pylint.d")
++    PYLINT_HOME = _PylintHomePath(
++        default_pylint_home,
++        legacy_paths=(legacy_pylint_home,),
++    )
+ 
+ 
+ def _get_pdata_path(base_name, recurs):
+@@ -81,11 +123,10 @@ def load_results(base):
+ 
+ 
+ def save_results(results, base):
+-    if not os.path.exists(PYLINT_HOME):
+-        try:
+-            os.mkdir(PYLINT_HOME)
+-        except OSError:
+-            print("Unable to create directory %s" % PYLINT_HOME, file=sys.stderr)
++    try:
++        os.makedirs(PYLINT_HOME, exist_ok=True)
++    except OSError:
++        print("Unable to create directory %s" % PYLINT_HOME, file=sys.stderr)
+     data_file = _get_pdata_path(base, 1)
+     try:
+         with open(data_file, "wb") as stream:
+@@ -110,8 +151,8 @@ ENV_HELP = (
+ The following environment variables are used:
+     * PYLINTHOME
+     Path to the directory where persistent data for the run will be stored. If
+-not found, it defaults to ~/.pylint.d/ or .pylint.d (in the current working
+-directory).
++not found, it defaults to $XDG_DATA_HOME/pylint, or ~/.local/share/pylint
++if XDG_DATA_HOME is not set.
+     * PYLINTRC
+     Path to the configuration file. See the documentation for the method used
+ to search for configuration file.

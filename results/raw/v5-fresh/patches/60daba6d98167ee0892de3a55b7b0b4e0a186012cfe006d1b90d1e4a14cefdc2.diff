@@ -1,0 +1,65 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index e3b14a41a0..bc2e8fbcb3 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -414,6 +414,7 @@ class Model(metaclass=ModelBase):
+ 
+         # Set up the storage for instance state
+         self._state = ModelState()
++        self._state._primary_key_default = NOT_PROVIDED
+ 
+         # There is a rather weird disparity here; if kwargs, it's set, then args
+         # overrides it. It should be one or the other; don't duplicate the work
+@@ -447,6 +448,7 @@ class Model(metaclass=ModelBase):
+ 
+         for field in fields_iter:
+             is_related_object = False
++            field_defaulted = False
+             # Virtual field
+             if field.attname not in kwargs and field.column is None:
+                 continue
+@@ -462,6 +464,7 @@ class Model(metaclass=ModelBase):
+                             val = kwargs.pop(field.attname)
+                         except KeyError:
+                             val = field.get_default()
++                            field_defaulted = True
+                 else:
+                     try:
+                         val = kwargs.pop(field.attname)
+@@ -471,8 +474,10 @@ class Model(metaclass=ModelBase):
+                         # get_default() to be evaluated, and then not used.
+                         # Refs #12057.
+                         val = field.get_default()
++                        field_defaulted = True
+             else:
+                 val = field.get_default()
++                field_defaulted = True
+ 
+             if is_related_object:
+                 # If we are passed a related instance, set it using the
+@@ -484,6 +489,8 @@ class Model(metaclass=ModelBase):
+             else:
+                 if val is not _DEFERRED:
+                     _setattr(self, field.attname, val)
++                    if field.primary_key and field_defaulted:
++                        self._state._primary_key_default = val
+ 
+         if kwargs:
+             property_names = opts._property_names
+@@ -847,12 +854,14 @@ class Model(metaclass=ModelBase):
+         if not pk_set and (force_update or update_fields):
+             raise ValueError("Cannot force an update in save() with no primary key.")
+         updated = False
+-        # Skip an UPDATE when adding an instance and primary key has a default.
++        # Skip an UPDATE when adding an instance and primary key has a default,
++        # but only if the primary key value wasn't explicitly set.
+         if (
+             not force_insert and
+             self._state.adding and
+             self._meta.pk.default and
+-            self._meta.pk.default is not NOT_PROVIDED
++            self._meta.pk.default is not NOT_PROVIDED and
++            pk_val == getattr(self._state, '_primary_key_default', NOT_PROVIDED)
+         ):
+             force_insert = True
+         # If possible, try an UPDATE. If that doesn't update anything, do an INSERT.

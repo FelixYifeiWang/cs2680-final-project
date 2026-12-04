@@ -1,0 +1,15 @@
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index c3fdcdd435..5dcaf045e6 100755
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -358,6 +358,10 @@ def apow(i):
+         if not b:
+             return sign + '*'.join(a_str)
+         elif len(b) == 1:
++            # A single denominator factor that already contains a division
++            # needs explicit parentheses to preserve the intended grouping.
++            if '/' in b_str[0]:
++                return sign + '*'.join(a_str) + "/(%s)" % b_str[0]
+             return sign + '*'.join(a_str) + "/" + b_str[0]
+         else:
+             return sign + '*'.join(a_str) + "/(%s)" % '*'.join(b_str)

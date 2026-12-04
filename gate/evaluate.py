@@ -29,6 +29,8 @@ def needed(records: list[dict]) -> set[tuple[str, str]]:
     for r in records:
         if r["kind"] == "prefix":
             pairs.add((r["task"], r["submission_sha"]))
+        elif r["kind"] == "run" and r.get("final_sha"):           # v5: one full run per (task, repeat, arm)
+            pairs.add((r["task"], r["final_sha"]))
         elif r["kind"] == "branch" and r.get("final_sha"):
             pairs.add((r["task"], r["final_sha"]))
             pairs.update((r["task"], s) for s in r.get("submissions", []))

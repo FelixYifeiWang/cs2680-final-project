@@ -17,6 +17,10 @@ agent states, using two decision APIs (TypeSafe Jev and OpenAI Decisions).
 - **Speed.** Decision models answered a narrow judgment 4 to 12 times faster per call than GPT-5.4 mini, measured.
   - Equal quality was not established at a pre-set margin.
   - No run got faster, because this agent makes no such calls.
+- **During coding (v5, a follow-up with its own budget; [RESULTS5.md](RESULTS5.md)).** On 80 held-out tasks, the
+  thinking-level switches tested (a rule, Jev or OpenAI Decisions choosing low or high thinking before each model
+  call) did not beat fixed medium thinking. Fixed medium solved 0.738 at $0.074 and 70 s per run; fixed high solved
+  0.725 at $0.113 and 102 s.
 
 ## Contents
 
@@ -24,7 +28,8 @@ agent states, using two decision APIs (TypeSafe Jev and OpenAI Decisions).
 |---|---|
 | [REPORT.md](REPORT.md) | The results report: every experiment, number, interval and limitation |
 | [RESULTS.md](RESULTS.md) | v1 details |
-| [FREEZE.md](FREEZE.md), [FREEZE2.md](FREEZE2.md), [SCREEN3.md](SCREEN3.md), [JUDGE4.md](JUDGE4.md), [FREEZE4.md](FREEZE4.md) | Protocols, rules and choices, each written before its runs |
+| [RESULTS5.md](RESULTS5.md) | v5 details: decisions during coding |
+| [FREEZE.md](FREEZE.md), [FREEZE2.md](FREEZE2.md), [SCREEN3.md](SCREEN3.md), [JUDGE4.md](JUDGE4.md), [FREEZE4.md](FREEZE4.md), [DURING5.md](DURING5.md), [FREEZE5.md](FREEZE5.md) | Protocols, rules and choices, each written before its runs |
 | `gate/` | The experiment code: agent pause and resume, checks, judges, critic, runners, grading, statistics |
 | `analysis/` | Analysis scripts that turn raw ledgers into the reported tables |
 | `figures/` | One script per figure, with its SVG, PNG and the CSV of plotted values |
@@ -67,6 +72,10 @@ uv run python analysis/speed_judges.py --mode dev --items results/raw/speed-item
 uv run python analysis/speed_judges.py --mode heldout --taus FREEZE4.json --items results/raw/speed-items/narrow-heldout.jsonl --phase speed-narrow-heldout --out results/analysis/v4-narrow-heldout
 uv run python analysis/speed_rates.py
 uv run python analysis/speed_e2e.py
+uv run python analysis/v5_effort.py --phase v5-dev --out results/analysis/v5-dev
+uv run python analysis/v5_effort.py --phase v5-dev-read --out results/analysis/v5-dev-read --pairs RX:M,JX:M,OX:M,JX:RX,OX:RX
+uv run python analysis/v5_effort.py --phase v5-fresh --out results/analysis/v5-fresh
+uv run python analysis/v5_decision_points.py                      # v5 offline screen; prints its table
 bash figures/build_all.sh
 uv run --group figures python poster/build_poster.py && bash poster/render.sh     # needs Chrome
 node demo/export_video.mjs                                        # optional: re-export the walkthrough video
@@ -88,8 +97,9 @@ Requirements:
 - **Host.** An x86_64 Linux host with Docker and about 300 GB of free disk, for the SWE-bench images.
 - **Keys.** A dotenv file containing `OPENAI_API_KEY` and `TYPESAFE_API_KEY`, with its path in `GATE_KEY_FILE`. Only
   those two names are read, and keys never enter a container.
-- **Budget limits.** Runners stop starting jobs once all phases together reach $80 (`gate.run2.GLOBAL_CAP`). Each
-  command also has its own `--cap`.
+- **Budget limits.** Runners stop starting jobs once the v1 to v4 phases together reach $80 (`gate.run2.GLOBAL_CAP`).
+  v5 has its own limit: no job starts once the v5 phases reach $95 (`gate.during.CAP`). Each command also has its own
+  `--cap`.
 
 ```bash
 export GATE_KEY_FILE=/path/to/keys.env
@@ -102,6 +112,7 @@ uv run python -m gate.run api-check            # one tiny call per provider, und
 | v2: critic, verified failures, restarts | `FREEZE2.md` | below | $33.17 (dev2 $13.38, smoke $0.72, eval2 $19.07) |
 | v3: stronger reviewer or coder (screen) | `SCREEN3.md` | below | $12.09 |
 | v4: decision models versus an LLM | `JUDGE4.md`, `FREEZE4.md` | below | $3.21 |
+| v5: decisions during coding (separate $100 budget) | `DURING5.md`, `FREEZE5.md` | below | $74.24 (smoke $0.16, dev $22.97, read-more $11.75, held-out $39.37) |
 
 ```bash
 # v1 (20 held-out tasks x 2 repeats; prefixes, 8 branches each, replay, grading, analysis)
@@ -126,6 +137,13 @@ uv run python -m gate.speed judge --items results/raw/speed-items/ready-dev.json
 uv run python -m gate.speed reexec --phase heldout --phase eval2 --per-run 3 --out results/raw/speed-items/reexec-heldout.jsonl
 uv run python -m gate.speed items-narrow --reexec results/raw/speed-items/reexec-heldout.jsonl --out results/raw/speed-items/narrow-heldout.jsonl
 uv run python -m gate.speed judge --items results/raw/speed-items/narrow-heldout.jsonl --phase speed-narrow-heldout --rounds 2 --concurrency 4 --cap 3
+
+# v5 (whole runs; each arm sets the thinking level of every model call; dev screens, then the frozen held-out run)
+uv run python -m gate.run pull --set fresh5 && uv run python -m gate.run pull --set fresh5b
+uv run python -m gate.during batch --set dev5 --phase v5-dev --arms L,M,H,RS,JS,OS --workers 8
+uv run python -m gate.during batch --set dev5 --phase v5-dev-read --arms M,RX,JX,OX --tasks $(cat tasks/dev5-read.txt) --workers 8
+uv run python -m gate.during batch --set fresh5,fresh5b --phase v5-fresh --arms L,M,H,RS,JS,OS --repeats 1 --workers 8
+for p in v5-dev v5-dev-read v5-fresh; do uv run python -m gate.evaluate --phase $p --workers 12; done
 ```
 
 Then run the Path 1 analysis commands on the new ledgers. `tools/ec2.sh` is the helper used here to sync, run and
@@ -138,7 +156,7 @@ fetch over ssh. Its host alias and key file location are set by environment vari
 | Run host | All agent runs, checks, critic, grading, re-execution, judge timing | AWS EC2 m7i.4xlarge (16 vCPU, 64 GB RAM, 300 GB gp3), us-east-1, Ubuntu 24.04, Docker 29.1.3 |
 | Analysis machine | Analyses, figures, poster, video | macOS 26.5 on Apple Silicon (arm64), Chrome 158, ffmpeg 9.0, Node 24 |
 | Python | Everything | 3.12 via uv; pinned in `uv.lock`: mini-swe-agent 2.4.6, swebench 5.0.2, litellm 1.112.1, httpx 0.29.0, numpy 2.5.5, matplotlib 3.10.9, datasets 5.2.0 |
-| Coding model | The agent (every version); all repairs | `gpt-5.4-mini-2026-03-17`, `reasoning_effort: medium`, upstream `swebench.yaml` prompts and tools, 250 steps, $1.00 and 3600 s per run |
+| Coding model | The agent (every version); all repairs | `gpt-5.4-mini-2026-03-17`, `reasoning_effort: medium` (v5 arms set it per call), upstream `swebench.yaml` prompts and tools, 250 steps, $1.00 and 3600 s per run; v5 also caps each model request at 180 s |
 | Decision models | Judges and check choosers | TypeSafe `jev-1.14.0`; OpenAI Decisions `gpt-6-luna` (an alias with no dated snapshot; the served model is logged on every call) |
 | Stronger model | v3 reviewer or coder | `gpt-5.4-2026-03-05` |
 | Prices | Every cost figure | `gate/common.py` (`PRICES`), read from the providers' pricing pages on 2026-12-02 and 2026-12-03 |
@@ -155,9 +173,11 @@ before any run, using only instance id, repository and difficulty. Gold patches 
 | reserve | 10 tasks | replacements, if an image failed (none was needed) | `tasks/reserve.json` |
 | dev2 | 10 tasks × 2 repeats | v2 and v3 screens; v4 development states | `tasks/dev2.json` |
 | eval2 | 20 tasks × 2 repeats | v2 frozen fresh evaluation; v4 held-out commands | `tasks/eval2.json` |
+| dev5 | 55 tasks × 1 run | v5 screens: the dev, heldout, dev2 and eval2 tasks (the read-more screen used the 38 in `tasks/dev5-read.txt`) | `tasks/dev5.json` |
+| fresh5 + fresh5b | 80 tasks × 1 run | v5 frozen held-out evaluation; tasks no earlier phase selected | `tasks/fresh5.json`, `tasks/fresh5b.json` |
 
-- **Seeds and quotas.** Seeds are 2680 (v1) and 2681 (v2). The quotas and repository caps are in
-  `tasks/SELECTION.md` and `tasks/SELECTION2.md`.
+- **Seeds and quotas.** Seeds are 2680 (v1), 2681 (v2), and 2682 and 2683 (v5's fresh5 and fresh5b). The quotas and
+  repository caps are in `tasks/SELECTION.md`, `tasks/SELECTION2.md` and `tasks/SELECTION5.md`.
 - **Statistics.** Tasks are the units of analysis: repeats are averaged within a task, and every interval is a 95%
   paired task bootstrap.
 
@@ -175,7 +195,10 @@ before any run, using only instance id, repository and difficulty. Gold patches 
 | v4 readiness (dev) | `results/raw/speed-ready-dev*/`, `results/raw/speed-items/ready-dev.jsonl` | `analysis/speed_judges.py` → `results/analysis/v4-ready-dev/` | `figures/fig_v4_speed.*` (b) |
 | v4 narrow judgments (held-out) | `results/raw/speed-items/reexec-heldout.jsonl`, `narrow-heldout.jsonl`, `results/raw/speed-narrow-heldout/` | `analysis/speed_judges.py`, `analysis/speed_rates.py` → `results/analysis/v4-narrow-heldout/` | `figures/fig_v4_speed.*` (a) |
 | v4 per-run estimate | saved agent states of 110 runs; v4 call ledgers | `analysis/speed_e2e.py` → `results/analysis/v4-e2e/` | poster |
-| API spend | every `results/raw/*/ledger.jsonl` | `gate.run2.total_spend` | — |
+| v5 dev screens (thinking level; reading more) | `results/raw/v5-dev/`, `results/raw/v5-dev-read/` and their verdicts | `analysis/v5_effort.py` → `results/analysis/v5-dev/`, `v5-dev-read/` | — |
+| v5 offline screen (failure routing, stalls, long outputs) | saved first-submission states of the 110 v1 to v4 runs (v5 trajectories when their phases are named) | `analysis/v5_decision_points.py` | — |
+| v5 held-out (L, M, H, RS, JS, OS) | `results/raw/v5-fresh/ledger.jsonl`, `results/eval/v5-fresh/verdicts.jsonl` | `analysis/v5_effort.py` → `results/analysis/v5-fresh/` | — |
+| API spend | every `results/raw/*/ledger.jsonl` | `gate.run2.total_spend` (v1 to v4); `gate.during.v5_spent` (v5) | — |
 | Poster visuals | `figures/fig_v1_results.csv`, `fig_v2_results.csv`, `fig_r_replication.csv`, `fig_v4_speed.csv` | `poster/build_poster.py` | `poster/poster.pdf` |
 
 Every figure labels its axes and units and uses marker shapes, not only color, so it stays legible in grayscale.

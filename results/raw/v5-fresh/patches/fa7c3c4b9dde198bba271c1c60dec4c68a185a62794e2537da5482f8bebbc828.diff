@@ -1,0 +1,28 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index 917717bb7..bf20331bb 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1003,6 +1003,23 @@ def _complement(self, other):
+             if nums == []:
+                 return None
+ 
++            definite = []
++            unknown = []
++            for elem in other:
++                c = sympify(self.contains(elem))
++                if c is S.false:
++                    definite.append(elem)
++                elif c is not S.true:
++                    unknown.append(elem)
++
++            if not unknown:
++                return FiniteSet(*definite)
++
++            result = Complement(FiniteSet(*unknown), self, evaluate=False)
++            if definite:
++                return Union(FiniteSet(*definite), result)
++            return result
++
+         return Set._complement(self, other)
+ 
+ 

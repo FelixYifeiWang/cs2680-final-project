@@ -1,0 +1,24 @@
+--- a/astropy/timeseries/core.py
++++ b/astropy/timeseries/core.py
+@@ -76,6 +76,21 @@
+ 
+             elif self.colnames[:len(required_columns)] != required_columns:
+ 
++                if (not self._required_columns_relax
++                        and len(self.colnames) < len(required_columns)
++                        and self.colnames == [column for column in required_columns
++                                              if column in self.colnames]):
++
++                    missing_columns = [column for column in required_columns
++                                       if column not in self.colnames]
++                    missing_plural = 's' if len(missing_columns) > 1 else ''
++                    missing_columns_str = ', '.join("'{}'".format(column)
++                                                     for column in missing_columns)
++
++                    raise ValueError("{} object is invalid - missing required column{} {}"
++                                     .format(self.__class__.__name__, missing_plural,
++                                             missing_columns_str))
++
+                 raise ValueError("{} object is invalid - expected '{}' "
+                                  "as the first column{} but found '{}'"
+                                  .format(self.__class__.__name__, required_columns[0], plural, self.colnames[0]))

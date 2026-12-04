@@ -1,0 +1,20 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 802fd3c997..16a1826184 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -1218,6 +1218,15 @@ class _AxesBase(martist.Artist):
+             except TypeError:
+                 pass
+ 
++        # Re-apply shared-axis label visibility, as Axis.clear() resets the
++        # tick keyword state that encodes whether labels should be shown on
++        # shared axes.
++        if hasattr(self, "_subplotspec"):
++            if len(self._shared_axes["x"].get_siblings(self)) > 1:
++                self._label_outer_xaxis()
++            if len(self._shared_axes["y"].get_siblings(self)) > 1:
++                self._label_outer_yaxis()
++
+         # update the minor locator for x and y axis based on rcParams
+         if mpl.rcParams['xtick.minor.visible']:
+             self.xaxis.set_minor_locator(mticker.AutoMinorLocator())

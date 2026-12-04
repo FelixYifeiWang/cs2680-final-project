@@ -1,0 +1,17 @@
+diff --git a/xarray/core/rolling.py b/xarray/core/rolling.py
+index c194ec08..ae41f380 100644
+--- a/xarray/core/rolling.py
++++ b/xarray/core/rolling.py
+@@ -973,8 +973,10 @@ class Coarsen(CoarsenArithmetic, Generic[T_Xarray]):
+             else:
+                 reshaped[key] = var
+ 
+-        should_be_coords = set(window_dim) & set(self.obj.coords)
+-        result = reshaped.set_coords(should_be_coords)
++        # Preserve all coordinates that existed on the original object.
++        # Coarsening reshapes coordinate variables in the same way as data
++        # variables, but they should remain coordinates in the result.
++        result = reshaped.set_coords(set(self.obj.coords))
+         if isinstance(self.obj, DataArray):
+             return self.obj._from_temp_dataset(result)
+         else:

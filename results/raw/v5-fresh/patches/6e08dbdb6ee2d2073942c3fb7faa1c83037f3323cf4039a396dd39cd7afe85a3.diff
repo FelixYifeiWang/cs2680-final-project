@@ -1,0 +1,13 @@
+diff --git a/src/_pytest/main.py b/src/_pytest/main.py
+index 3c205027d..c0bbbe807 100644
+--- a/src/_pytest/main.py
++++ b/src/_pytest/main.py
+@@ -509,7 +509,7 @@ class Session(nodes.FSCollector):
+ 
+                 if parent.isdir():
+                     pkginit = parent.join("__init__.py")
+-                    if pkginit.isfile():
++                    if pkginit.isfile() and self.isinitpath(pkginit):
+                         if pkginit not in self._node_cache:
+                             col = self._collectfile(pkginit, handle_dupes=False)
+                             if col:

@@ -1,0 +1,20 @@
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index d5aa968400..491478a351 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -375,9 +375,12 @@ class ReverseOneToOneDescriptor:
+ 
+         # Since we're going to assign directly in the cache,
+         # we must manage the reverse relation cache manually.
+-        for rel_obj in queryset:
+-            instance = instances_dict[rel_obj_attr(rel_obj)]
+-            self.related.field.set_cached_value(rel_obj, instance)
++        #
++        # However, avoid populating the forward cache on the related object
++        # here. Doing so can cause nested prefetches that traverse back to this
++        # relation to incorrectly treat the forward side as already fetched,
++        # which can leave the related object bound to the outer instance's
++        # deferred field state.
+         return queryset, rel_obj_attr, instance_attr, True, self.related.get_cache_name(), False
+ 
+     def __get__(self, instance, cls=None):

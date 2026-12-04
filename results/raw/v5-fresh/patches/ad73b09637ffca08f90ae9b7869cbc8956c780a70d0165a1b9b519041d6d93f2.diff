@@ -1,0 +1,39 @@
+diff --git a/sympy/core/mod.py b/sympy/core/mod.py
+index eae25630c..6139ba835 100644
+--- a/sympy/core/mod.py
++++ b/sympy/core/mod.py
+@@ -123,9 +123,11 @@ def doit(p, q):
+             for arg in p.args:
+                 both_l[isinstance(arg, cls)].append(arg)
+ 
++            was = non_mod_l[:]
++            non_mod_l = [cls(x, q) for x in non_mod_l]
++            reduced = any(x.is_Number and cls(x, q) != x for x in was)
+             if mod_l and all(inner.args[1] == q for inner in mod_l):
+                 # finding distributive term
+-                non_mod_l = [cls(x, q) for x in non_mod_l]
+                 mod = []
+                 non_mod = []
+                 for j in non_mod_l:
+@@ -137,7 +139,20 @@ def doit(p, q):
+                 prod_non_mod = Mul(*non_mod)
+                 prod_mod1 = Mul(*[i.args[0] for i in mod_l])
+                 net = prod_mod1*prod_mod
+-                return prod_non_mod*cls(net, q)
++                return cls(prod_non_mod*net, q)
++            elif not mod_l and all(x.is_integer for x in was) and reduced:
++                # finding distributive term
++                mod = []
++                non_mod = []
++                for j in non_mod_l:
++                    if isinstance(j, cls):
++                        mod.append(j.args[0])
++                    else:
++                        non_mod.append(j)
++                prod_mod = Mul(*mod)
++                prod_non_mod = Mul(*non_mod)
++                net = prod_mod*prod_non_mod
++                return cls(net, q)
+ 
+         # XXX other possibilities?
+ 

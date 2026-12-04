@@ -1,0 +1,17 @@
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index c3fdcdd435..aeafd1a300 100755
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -358,7 +358,11 @@ def apow(i):
+         if not b:
+             return sign + '*'.join(a_str)
+         elif len(b) == 1:
+-            return sign + '*'.join(a_str) + "/" + b_str[0]
++            denom = b_str[0]
++            if (isinstance(b[0], Pow) and b[0].exp.is_negative and
++                    not b[0].base.is_Atom):
++                denom = '(%s)' % denom
++            return sign + '*'.join(a_str) + "/" + denom
+         else:
+             return sign + '*'.join(a_str) + "/(%s)" % '*'.join(b_str)
+ 

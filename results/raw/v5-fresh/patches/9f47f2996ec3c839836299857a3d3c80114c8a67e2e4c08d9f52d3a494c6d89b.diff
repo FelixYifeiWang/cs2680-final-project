@@ -1,0 +1,51 @@
+diff --git a/sympy/printing/mathml.py b/sympy/printing/mathml.py
+index 3f8b8d49e..02fcf8cce 100644
+--- a/sympy/printing/mathml.py
++++ b/sympy/printing/mathml.py
+@@ -806,6 +806,46 @@ def _print_MatrixSymbol(self, sym):
+ 
+     _print_RandomSymbol = _print_Symbol
+ 
++    def _unwrap_symbol_wrappers(self, node):
++        """Unwrap invalid <mi> wrappers around sub/sup MathML nodes.
++
++        The presentation printer represents symbols like x_2 as
++        <mi><msub>...</msub></mi> so that direct _print() calls preserve the
++        historical DOM structure expected by the tests.  When serializing,
++        however, some browsers (notably Safari) will hide the symbol if the
++        <msub>/<msup>/<msubsup> element is nested inside <mi>.  This helper
++        rewrites those nodes to the browser-friendly form while preserving any
++        attributes from the outer <mi> on the base identifier.
++        """
++        for child in list(node.childNodes):
++            if child.nodeType == child.ELEMENT_NODE:
++                self._unwrap_symbol_wrappers(child)
++
++        if node.nodeName != 'mi' or len(node.childNodes) != 1:
++            return node
++
++        child = node.childNodes[0]
++        if child.nodeType != child.ELEMENT_NODE or child.nodeName not in ('msub', 'msup', 'msubsup'):
++            return node
++
++        if node.hasAttributes():
++            base = child.childNodes[0]
++            for attr_name in list(node.attributes.keys()):
++                base.setAttribute(attr_name, node.getAttribute(attr_name))
++
++        parent = node.parentNode
++        if parent is not None:
++            parent.replaceChild(child, node)
++        return child
++
++    def doprint(self, expr):
++        mathML = Printer._print(self, expr)
++        mathML = self._unwrap_symbol_wrappers(mathML)
++        unistr = mathML.toxml()
++        xmlbstr = unistr.encode('ascii', 'xmlcharrefreplace')
++        res = xmlbstr.decode()
++        return res
++
+     def _print_Pow(self, e):
+         # Here we use root instead of power if the exponent is the reciprocal of an integer
+         if e.exp.is_negative or len(str(e.base)) > 1:

@@ -1,0 +1,17 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..5537173f7e 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -673,6 +673,12 @@ class RcParams(MutableMapping, dict):
+         elif key == "backend" and self is globals().get("rcParams"):
+             val = dict.__getitem__(self, key)
+             if val is rcsetup._auto_backend_sentinel:
++                # If pyplot has already loaded a backend, return it directly
++                # instead of resolving the auto backend sentinel, because that
++                # would switch backends and close all open figures.
++                plt = sys.modules.get("matplotlib.pyplot")
++                if plt is not None and plt._backend_mod is not None:
++                    return dict.__getitem__(rcParamsOrig, "backend")
+                 from matplotlib import pyplot as plt
+                 plt.switch_backend(rcsetup._auto_backend_sentinel)
+ 

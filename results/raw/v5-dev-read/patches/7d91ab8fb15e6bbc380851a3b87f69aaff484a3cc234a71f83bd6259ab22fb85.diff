@@ -1,0 +1,82 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..5161ebd4 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -109,6 +109,59 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         # visited project
+         self.project = project
+ 
++    @staticmethod
++    def _argument_annotation(node):
++        """Return the annotation attached to a function argument if any."""
++        if not isinstance(node, (astroid.Name, astroid.AssignName)):
++            return None
++        frame, assignments = node.lookup(node.name)
++        if not isinstance(frame, astroid.FunctionDef):
++            return None
++
++        arguments = frame.args
++        argument_nodes = (
++            list(arguments.posonlyargs)
++            + list(arguments.args)
++            + list(arguments.kwonlyargs)
++        )
++        annotations = (
++            list(arguments.posonlyargs_annotations or [])
++            + list(arguments.annotations or [])
++            + list(arguments.kwonlyargs_annotations or [])
++        )
++        if arguments.vararg is not None:
++            argument_nodes.append(arguments.vararg)
++            annotations.append(arguments.varargannotation)
++        if arguments.kwarg is not None:
++            argument_nodes.append(arguments.kwarg)
++            annotations.append(arguments.kwargannotation)
++
++        for argument_node, annotation in zip(argument_nodes, annotations):
++            if annotation is not None and argument_node in assignments:
++                return annotation
++        return None
++
++    @classmethod
++    def _assignment_annotation(cls, node):
++        """Return the annotation of an assignment target if it has one."""
++        parent = node.parent
++        if isinstance(parent, astroid.AnnAssign) and parent.target is node:
++            return parent.annotation
++        if isinstance(parent, astroid.Assign):
++            return cls._argument_annotation(parent.value)
++        return None
++
++    @classmethod
++    def _inferred_values(cls, node):
++        """Return inferred values, preferring explicit annotations."""
++        annotation = cls._assignment_annotation(node)
++        if annotation is not None:
++            try:
++                return set(annotation.infer())
++            except astroid.InferenceError:
++                return {annotation}
++        return set(node.infer())
++
+     def visit_project(self, node):
+         """visit a pyreverse.utils.Project node
+ 
+@@ -218,7 +271,7 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+                     self.visit_module(frame)
+ 
+             current = frame.locals_type[node.name]
+-            values = set(node.infer())
++            values = self._inferred_values(node)
+             frame.locals_type[node.name] = list(set(current) | values)
+         except astroid.InferenceError:
+             pass
+@@ -230,7 +283,7 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         handle instance_attrs_type
+         """
+         try:
+-            values = set(node.infer())
++            values = Linker._inferred_values(node)
+             current = set(parent.instance_attrs_type[node.attrname])
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:

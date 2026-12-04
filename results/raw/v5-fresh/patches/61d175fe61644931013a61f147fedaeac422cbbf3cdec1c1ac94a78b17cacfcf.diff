@@ -1,0 +1,136 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index 8253b2f68..f3f71f0d1 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -7,7 +7,6 @@
+ import itertools
+ 
+ from sympy.core import S, Add, Symbol, Mod
+-from sympy.core.function import _coeff_isneg
+ from sympy.core.sympify import SympifyError
+ from sympy.core.alphabets import greeks
+ from sympy.core.operations import AssocOp
+@@ -309,7 +308,7 @@ def _print_Add(self, expr, order=None):
+         for i, term in enumerate(terms):
+             if i == 0:
+                 pass
+-            elif _coeff_isneg(term):
++            elif term.could_extract_minus_sign():
+                 tex += " - "
+                 term = -term
+             else:
+@@ -1477,8 +1476,26 @@ def _print_Adjoint(self, expr):
+             return r"%s^\dagger" % self._print(mat)
+ 
+     def _print_MatAdd(self, expr):
+-        terms = list(expr.args)
+-        tex = " + ".join(map(self._print, terms))
++        term = expr.args[0]
++        if term.could_extract_minus_sign():
++            if term.is_MatMul:
++                coeff = -term.args[0]
++                term = term.func(*term.args[1:]) if coeff == 1 else term.func(coeff, *term.args[1:])
++            else:
++                term = -term
++            tex = '-' + self._print(term)
++        else:
++            tex = self._print(term)
++        for term in expr.args[1:]:
++            if term.could_extract_minus_sign():
++                if term.is_MatMul:
++                    coeff = -term.args[0]
++                    term = term.func(*term.args[1:]) if coeff == 1 else term.func(coeff, *term.args[1:])
++                else:
++                    term = -term
++                tex += ' -' + self._print(term)
++            else:
++                tex += ' + ' + self._print(term)
+         return tex
+ 
+     def _print_MatMul(self, expr):
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index db24f4c61..b3548e74d 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -4,7 +4,6 @@
+ 
+ from sympy.core import S
+ from sympy.core.containers import Tuple
+-from sympy.core.function import _coeff_isneg
+ from sympy.core.mod import Mod
+ from sympy.core.mul import Mul
+ from sympy.core.numbers import Rational
+@@ -819,7 +818,28 @@ def _print_BlockMatrix(self, B):
+         return self._print(B.blocks)
+ 
+     def _print_MatAdd(self, expr):
+-        return self._print_seq(expr.args, None, None, ' + ')
++        pform = self._print(expr.args[0])
++        if expr.args[0].could_extract_minus_sign():
++            arg0 = expr.args[0]
++            if arg0.is_MatMul:
++                coeff = -arg0.args[0]
++                arg0 = arg0.func(*arg0.args[1:]) if coeff == 1 else arg0.func(coeff, *arg0.args[1:])
++            else:
++                arg0 = -arg0
++            pform = prettyForm(*self._print(arg0).left('-'))
++        for arg in expr.args[1:]:
++            if arg.could_extract_minus_sign():
++                if arg.is_MatMul:
++                    coeff = -arg.args[0]
++                    arg = arg.func(*arg.args[1:]) if coeff == 1 else arg.func(coeff, *arg.args[1:])
++                else:
++                    arg = -arg
++                pform = prettyForm(*pform.right(' -'))
++                pform = prettyForm(*pform.right(self._print(arg)))
++            else:
++                pform = prettyForm(*pform.right(' + '))
++                pform = prettyForm(*pform.right(self._print(arg)))
++        return pform
+ 
+     def _print_MatMul(self, expr):
+         args = list(expr.args)
+@@ -1437,7 +1457,7 @@ def pretty_negative(pform, index):
+             return prettyForm(binding=prettyForm.NEG, *p)
+ 
+         for i, term in enumerate(terms):
+-            if term.is_Mul and _coeff_isneg(term):
++            if term.is_Mul and term.could_extract_minus_sign():
+                 coeff, other = term.as_coeff_mul(rational=False)
+                 pform = self._print(Mul(-coeff, *other, evaluate=False))
+                 pforms.append(pretty_negative(pform, i))
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index 0baefe0f7..302ae8f17 100644
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -312,8 +312,28 @@ def _print_HadamardProduct(self, expr):
+             for arg in expr.args])
+ 
+     def _print_MatAdd(self, expr):
+-        return ' + '.join([self.parenthesize(arg, precedence(expr))
+-            for arg in expr.args])
++        terms = list(expr.args)
++        term = terms[0]
++        if term.could_extract_minus_sign():
++            if term.is_MatMul:
++                coeff = -term.args[0]
++                term = term.func(*term.args[1:]) if coeff == 1 else term.func(coeff, *term.args[1:])
++            else:
++                term = -term
++            result = '-' + self.parenthesize(term, precedence(expr))
++        else:
++            result = self.parenthesize(term, precedence(expr))
++        for term in terms[1:]:
++            if term.could_extract_minus_sign():
++                if term.is_MatMul:
++                    coeff = -term.args[0]
++                    term = term.func(*term.args[1:]) if coeff == 1 else term.func(coeff, *term.args[1:])
++                else:
++                    term = -term
++                result += ' -' + self.parenthesize(term, precedence(expr))
++            else:
++                result += ' + ' + self.parenthesize(term, precedence(expr))
++        return result
+ 
+     def _print_NaN(self, expr):
+         return 'nan'

@@ -1,0 +1,39 @@
+diff --git a/sphinx/ext/autodoc/importer.py b/sphinx/ext/autodoc/importer.py
+index d6e73d36a..bb7360357 100644
+--- a/sphinx/ext/autodoc/importer.py
++++ b/sphinx/ext/autodoc/importer.py
+@@ -56,6 +56,22 @@ def unmangle(subject: Any, name: str) -> Optional[str]:
+     return name
+ 
+ 
++
++def _get_attr_docs(analyzer: ModuleAnalyzer, subject: Any, objpath: List[str],
++                  name: str) -> Optional[List[str]]:
++    """Return attribute docs for *name* from *subject* or its bases."""
++    namespaces = ['.'.join(objpath)]
++    try:
++        namespaces.extend(cls.__qualname__ for cls in getmro(subject)[1:])
++    except AttributeError:
++        pass
++
++    for namespace in namespaces:
++        key = (namespace, name)
++        if key in analyzer.attr_docs:
++            return analyzer.attr_docs[key]
++    return None
++
+ def import_module(modname: str, warningiserror: bool = False) -> Any:
+     """
+     Call importlib.import_module(modname), convert exceptions to ImportError
+@@ -315,6 +331,11 @@ def get_class_members(subject: Any, objpath: List[str], attrgetter: Callable,
+                 members[name] = ClassAttribute(subject, name, INSTANCEATTR,
+                                                '\n'.join(docstring))
+ 
++        for name, member in members.items():
++            if member.docstring is None:
++                docstring = _get_attr_docs(analyzer, subject, objpath, name)
++                if docstring:
++                    member.docstring = '\n'.join(docstring)
+     return members
+ 
+ 

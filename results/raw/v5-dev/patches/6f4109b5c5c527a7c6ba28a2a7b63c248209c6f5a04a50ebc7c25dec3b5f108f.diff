@@ -1,0 +1,24 @@
+diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py
+index c6a5f9f063..dd33598294 100644
+--- a/sympy/polys/factortools.py
++++ b/sympy/polys/factortools.py
+@@ -1146,6 +1146,8 @@ def dmp_ext_factor(f, u, K):
+     if all(d <= 0 for d in dmp_degree_list(f, u)):
+         return lc, []
+ 
++    G, f = dmp_primitive(f, u, K)
++
+     f, F = dmp_sqf_part(f, u, K), f
+     s, g, r = dmp_sqf_norm(f, u, K)
+ 
+@@ -1162,7 +1164,9 @@ def dmp_ext_factor(f, u, K):
+             h = dmp_compose(h, H, u, K)
+             factors[i] = h
+ 
+-    return lc, dmp_trial_division(F, factors, u, K)
++    content_factors = [([g], k) for g, k in dmp_ext_factor(G, u - 1, K)[1]]
++
++    return lc, _sort_factors(content_factors + dmp_trial_division(F, factors, u, K))
+ 
+ 
+ def dup_gf_factor(f, K):

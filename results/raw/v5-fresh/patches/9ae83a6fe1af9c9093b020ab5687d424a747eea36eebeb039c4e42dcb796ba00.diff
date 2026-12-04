@@ -1,0 +1,37 @@
+diff --git a/src/_pytest/python.py b/src/_pytest/python.py
+index 306e5f217..34cfda220 100644
+--- a/src/_pytest/python.py
++++ b/src/_pytest/python.py
+@@ -639,12 +639,20 @@ class Package(Module):
+         return path in self.session._initialpaths
+ 
+     def collect(self):
+-        self._mount_obj_if_needed()
+         this_path = self.fspath.dirpath()
+         init_module = this_path.join("__init__.py")
++        mounted = False
++
++        def ensure_mounted():
++            nonlocal mounted
++            if not mounted:
++                self._mount_obj_if_needed()
++                mounted = True
++
+         if init_module.check(file=1) and path_matches_patterns(
+             init_module, self.config.getini("python_files")
+         ):
++            ensure_mounted()
+             yield Module(init_module, self)
+         pkg_prefixes = set()
+         for path in this_path.visit(rec=self._recurse, bf=True, sort=True):
+@@ -662,7 +670,9 @@ class Package(Module):
+                 continue
+ 
+             if is_file:
+-                yield from self._collectfile(path)
++                for node in self._collectfile(path):
++                    ensure_mounted()
++                    yield node
+             elif not path.isdir():
+                 # Broken symlink or invalid/missing file.
+                 continue

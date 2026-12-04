@@ -1,0 +1,42 @@
+diff --git a/src/_pytest/mark/expression.py b/src/_pytest/mark/expression.py
+index 04c73411a..09a7f29ff 100644
+--- a/src/_pytest/mark/expression.py
++++ b/src/_pytest/mark/expression.py
+@@ -38,6 +38,13 @@ __all__ = [
+     "ParseError",
+ ]
+ 
++_LITERAL_ALIASES = {
++    "True": "__pytest_expression_true",
++    "False": "__pytest_expression_false",
++    "None": "__pytest_expression_none",
++}
++_LITERAL_ALIASES_REVERSE = {alias: name for name, alias in _LITERAL_ALIASES.items()}
++
+ 
+ class TokenType(enum.Enum):
+     LPAREN = "left parenthesis"
+@@ -161,7 +168,7 @@ def not_expr(s: Scanner) -> ast.expr:
+         return ret
+     ident = s.accept(TokenType.IDENT)
+     if ident:
+-        return ast.Name(ident.value, ast.Load())
++        return ast.Name(_LITERAL_ALIASES.get(ident.value, ident.value), ast.Load())
+     s.reject((TokenType.NOT, TokenType.LPAREN, TokenType.IDENT))
+ 
+ 
+@@ -172,7 +179,7 @@ class MatcherAdapter(Mapping[str, bool]):
+         self.matcher = matcher
+ 
+     def __getitem__(self, key: str) -> bool:
+-        return self.matcher(key)
++        return self.matcher(_LITERAL_ALIASES_REVERSE.get(key, key))
+ 
+     def __iter__(self) -> Iterator[str]:
+         raise NotImplementedError()
+@@ -215,4 +222,4 @@ class Expression:
+         ret = eval(
+             self.code, {"__builtins__": {}}, MatcherAdapter(matcher)
+         )  # type: bool
+-        return ret
++        return bool(ret)

@@ -1,0 +1,22 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index fb6639793a..702f2e028e 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1763,6 +1763,17 @@ def prefetch_related_objects(model_instances, *related_lookups):
+             obj_to_fetch = None
+             if prefetcher is not None:
+                 obj_to_fetch = [obj for obj in obj_list if not is_fetched(obj)]
++                if (
++                    lookup.queryset is not None and
++                    level > 0 and
++                    hasattr(prefetcher, 'is_cached')
++                ):
++                    parent_instances = model_instances
++                    for obj in obj_list:
++                        if obj in obj_to_fetch:
++                            continue
++                        if is_fetched(obj) and getattr(obj, through_attr) in parent_instances:
++                            obj_to_fetch.append(obj)
+ 
+             if obj_to_fetch:
+                 obj_list, additional_lookups = prefetch_one_level(

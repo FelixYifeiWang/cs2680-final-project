@@ -1,0 +1,18 @@
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index c3fdcdd435..ae9c69ffb7 100755
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -332,8 +332,11 @@ def apow(i):
+                 if item.exp is not S.NegativeOne:
+                     b.append(apow(item))
+                 else:
+-                    if (len(item.args[0].args) != 1 and
+-                            isinstance(item.base, Mul)):
++                    if ((len(item.args[0].args) != 1 and
++                            isinstance(item.base, Mul)) or
++                            (isinstance(item.base, Pow) and
++                             item.base.exp.is_Number and
++                             item.base.exp.is_negative)):
+                         # To avoid situations like #14160
+                         pow_paren.append(item)
+                     b.append(item.base)

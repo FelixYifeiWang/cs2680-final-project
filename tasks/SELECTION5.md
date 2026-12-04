@@ -1,0 +1,150 @@
+# Task selection v5
+
+Seed 2682. Made before any v5 run, from instance id, repository and difficulty only.
+- dev5: the 55 tasks already run by v1 dev, v1 held-out, dev2 and eval2, in that order (orders 0-4, 5-24, 25-34, 35-54). Screening and tuning only.
+- fresh5: Verified test split minus all 65 previously selected tasks (reserves included) and minus '>4 hours'; quota (16, 20, 4) over ('<15 min fix', '15 min - 1 hour', '1-4 hours'), at most 12 per repository.
+- fresh5b (added by DURING5.md amendment 4, before any fresh run): drawn the same way with seed 2683, also excluding fresh5.
+
+## dev5 (55)
+
+-  0 `psf__requests-1142` psf/requests, <15 min fix
+-  1 `pytest-dev__pytest-7432` pytest-dev/pytest, <15 min fix
+-  2 `pytest-dev__pytest-7324` pytest-dev/pytest, 15 min - 1 hour
+-  3 `pytest-dev__pytest-5631` pytest-dev/pytest, 15 min - 1 hour
+-  4 `pytest-dev__pytest-7571` pytest-dev/pytest, 15 min - 1 hour
+-  5 `sphinx-doc__sphinx-7462` sphinx-doc/sphinx, <15 min fix
+-  6 `django__django-14404` django/django, <15 min fix
+-  7 `django__django-14787` django/django, <15 min fix
+-  8 `django__django-14752` django/django, <15 min fix
+-  9 `django__django-15569` django/django, <15 min fix
+- 10 `scikit-learn__scikit-learn-13142` scikit-learn/scikit-learn, <15 min fix
+- 11 `django__django-15572` django/django, <15 min fix
+- 12 `django__django-13551` django/django, <15 min fix
+- 13 `sympy__sympy-19040` sympy/sympy, 15 min - 1 hour
+- 14 `pylint-dev__pylint-4661` pylint-dev/pylint, 15 min - 1 hour
+- 15 `matplotlib__matplotlib-23412` matplotlib/matplotlib, 15 min - 1 hour
+- 16 `matplotlib__matplotlib-23314` matplotlib/matplotlib, 15 min - 1 hour
+- 17 `astropy__astropy-14365` astropy/astropy, 15 min - 1 hour
+- 18 `astropy__astropy-12907` astropy/astropy, 15 min - 1 hour
+- 19 `pydata__xarray-3677` pydata/xarray, 15 min - 1 hour
+- 20 `pydata__xarray-4966` pydata/xarray, 15 min - 1 hour
+- 21 `astropy__astropy-13033` astropy/astropy, 15 min - 1 hour
+- 22 `pydata__xarray-7233` pydata/xarray, 15 min - 1 hour
+- 23 `scikit-learn__scikit-learn-25102` scikit-learn/scikit-learn, 1-4 hours
+- 24 `pylint-dev__pylint-4551` pylint-dev/pylint, 1-4 hours
+- 25 `django__django-11179` django/django, <15 min fix
+- 26 `django__django-13741` django/django, <15 min fix
+- 27 `django__django-11790` django/django, 15 min - 1 hour
+- 28 `sympy__sympy-22456` sympy/sympy, 15 min - 1 hour
+- 29 `scikit-learn__scikit-learn-12973` scikit-learn/scikit-learn, 15 min - 1 hour
+- 30 `matplotlib__matplotlib-23299` matplotlib/matplotlib, 15 min - 1 hour
+- 31 `sphinx-doc__sphinx-8551` sphinx-doc/sphinx, 15 min - 1 hour
+- 32 `sympy__sympy-12489` sympy/sympy, 1-4 hours
+- 33 `astropy__astropy-13398` astropy/astropy, 1-4 hours
+- 34 `pylint-dev__pylint-8898` pylint-dev/pylint, 1-4 hours
+- 35 `astropy__astropy-7166` astropy/astropy, <15 min fix
+- 36 `django__django-10097` django/django, <15 min fix
+- 37 `django__django-16333` django/django, <15 min fix
+- 38 `django__django-15380` django/django, <15 min fix
+- 39 `matplotlib__matplotlib-23476` matplotlib/matplotlib, <15 min fix
+- 40 `pytest-dev__pytest-6202` pytest-dev/pytest, <15 min fix
+- 41 `django__django-13089` django/django, <15 min fix
+- 42 `pallets__flask-5014` pallets/flask, <15 min fix
+- 43 `django__django-12774` django/django, 15 min - 1 hour
+- 44 `django__django-7530` django/django, 15 min - 1 hour
+- 45 `pydata__xarray-3305` pydata/xarray, 15 min - 1 hour
+- 46 `pydata__xarray-4695` pydata/xarray, 15 min - 1 hour
+- 47 `sphinx-doc__sphinx-9602` sphinx-doc/sphinx, 15 min - 1 hour
+- 48 `matplotlib__matplotlib-20826` matplotlib/matplotlib, 15 min - 1 hour
+- 49 `pylint-dev__pylint-6386` pylint-dev/pylint, 15 min - 1 hour
+- 50 `matplotlib__matplotlib-24970` matplotlib/matplotlib, 15 min - 1 hour
+- 51 `pydata__xarray-6938` pydata/xarray, 15 min - 1 hour
+- 52 `matplotlib__matplotlib-24026` matplotlib/matplotlib, 15 min - 1 hour
+- 53 `astropy__astropy-14369` astropy/astropy, 1-4 hours
+- 54 `sympy__sympy-18199` sympy/sympy, 1-4 hours
+
+## fresh5 (40)
+
+-  0 `pytest-dev__pytest-5809` pytest-dev/pytest, <15 min fix
+-  1 `sympy__sympy-18189` sympy/sympy, <15 min fix
+-  2 `scikit-learn__scikit-learn-13779` scikit-learn/scikit-learn, <15 min fix
+-  3 `django__django-12741` django/django, <15 min fix
+-  4 `django__django-15851` django/django, <15 min fix
+-  5 `django__django-15277` django/django, <15 min fix
+-  6 `sphinx-doc__sphinx-8475` sphinx-doc/sphinx, <15 min fix
+-  7 `matplotlib__matplotlib-24149` matplotlib/matplotlib, <15 min fix
+-  8 `django__django-16429` django/django, <15 min fix
+-  9 `django__django-10999` django/django, <15 min fix
+- 10 `sphinx-doc__sphinx-9698` sphinx-doc/sphinx, <15 min fix
+- 11 `django__django-13794` django/django, <15 min fix
+- 12 `sympy__sympy-15875` sympy/sympy, <15 min fix
+- 13 `scikit-learn__scikit-learn-14496` scikit-learn/scikit-learn, <15 min fix
+- 14 `django__django-12308` django/django, <15 min fix
+- 15 `pydata__xarray-4094` pydata/xarray, <15 min fix
+- 16 `sympy__sympy-23950` sympy/sympy, 15 min - 1 hour
+- 17 `django__django-12039` django/django, 15 min - 1 hour
+- 18 `matplotlib__matplotlib-21568` matplotlib/matplotlib, 15 min - 1 hour
+- 19 `matplotlib__matplotlib-22865` matplotlib/matplotlib, 15 min - 1 hour
+- 20 `django__django-15280` django/django, 15 min - 1 hour
+- 21 `mwaskom__seaborn-3187` mwaskom/seaborn, 15 min - 1 hour
+- 22 `scikit-learn__scikit-learn-14087` scikit-learn/scikit-learn, 15 min - 1 hour
+- 23 `django__django-15037` django/django, 15 min - 1 hour
+- 24 `django__django-14500` django/django, 15 min - 1 hour
+- 25 `sympy__sympy-15976` sympy/sympy, 15 min - 1 hour
+- 26 `django__django-13346` django/django, 15 min - 1 hour
+- 27 `sympy__sympy-13647` sympy/sympy, 15 min - 1 hour
+- 28 `pytest-dev__pytest-10051` pytest-dev/pytest, 15 min - 1 hour
+- 29 `pydata__xarray-7393` pydata/xarray, 15 min - 1 hour
+- 30 `sympy__sympy-14531` sympy/sympy, 15 min - 1 hour
+- 31 `pytest-dev__pytest-7236` pytest-dev/pytest, 15 min - 1 hour
+- 32 `sympy__sympy-24213` sympy/sympy, 15 min - 1 hour
+- 33 `sympy__sympy-20428` sympy/sympy, 15 min - 1 hour
+- 34 `sympy__sympy-13974` sympy/sympy, 15 min - 1 hour
+- 35 `sympy__sympy-13031` sympy/sympy, 15 min - 1 hour
+- 36 `sympy__sympy-13852` sympy/sympy, 1-4 hours
+- 37 `sphinx-doc__sphinx-11510` sphinx-doc/sphinx, 1-4 hours
+- 38 `pytest-dev__pytest-6197` pytest-dev/pytest, 1-4 hours
+- 39 `sympy__sympy-14248` sympy/sympy, 1-4 hours
+
+## fresh5b (40)
+
+-  0 `django__django-13297` django/django, <15 min fix
+-  1 `django__django-13109` django/django, <15 min fix
+-  2 `pytest-dev__pytest-7521` pytest-dev/pytest, <15 min fix
+-  3 `django__django-17029` django/django, <15 min fix
+-  4 `django__django-15863` django/django, <15 min fix
+-  5 `django__django-15930` django/django, <15 min fix
+-  6 `sympy__sympy-24539` sympy/sympy, <15 min fix
+-  7 `django__django-13112` django/django, <15 min fix
+-  8 `django__django-12209` django/django, <15 min fix
+-  9 `django__django-13410` django/django, <15 min fix
+- 10 `django__django-11163` django/django, <15 min fix
+- 11 `sympy__sympy-19637` sympy/sympy, <15 min fix
+- 12 `matplotlib__matplotlib-25122` matplotlib/matplotlib, <15 min fix
+- 13 `sphinx-doc__sphinx-9591` sphinx-doc/sphinx, <15 min fix
+- 14 `django__django-13417` django/django, <15 min fix
+- 15 `django__django-15499` django/django, <15 min fix
+- 16 `django__django-13028` django/django, 15 min - 1 hour
+- 17 `matplotlib__matplotlib-24870` matplotlib/matplotlib, 15 min - 1 hour
+- 18 `matplotlib__matplotlib-20488` matplotlib/matplotlib, 15 min - 1 hour
+- 19 `pydata__xarray-7229` pydata/xarray, 15 min - 1 hour
+- 20 `sphinx-doc__sphinx-9658` sphinx-doc/sphinx, 15 min - 1 hour
+- 21 `sympy__sympy-21612` sympy/sympy, 15 min - 1 hour
+- 22 `mwaskom__seaborn-3069` mwaskom/seaborn, 15 min - 1 hour
+- 23 `pydata__xarray-2905` pydata/xarray, 15 min - 1 hour
+- 24 `astropy__astropy-7606` astropy/astropy, 15 min - 1 hour
+- 25 `sympy__sympy-22914` sympy/sympy, 15 min - 1 hour
+- 26 `astropy__astropy-14598` astropy/astropy, 15 min - 1 hour
+- 27 `sympy__sympy-24443` sympy/sympy, 15 min - 1 hour
+- 28 `astropy__astropy-7671` astropy/astropy, 15 min - 1 hour
+- 29 `pytest-dev__pytest-5840` pytest-dev/pytest, 15 min - 1 hour
+- 30 `scikit-learn__scikit-learn-14894` scikit-learn/scikit-learn, 15 min - 1 hour
+- 31 `sphinx-doc__sphinx-8265` sphinx-doc/sphinx, 15 min - 1 hour
+- 32 `sympy__sympy-19346` sympy/sympy, 15 min - 1 hour
+- 33 `matplotlib__matplotlib-25960` matplotlib/matplotlib, 15 min - 1 hour
+- 34 `sympy__sympy-13615` sympy/sympy, 15 min - 1 hour
+- 35 `sympy__sympy-15599` sympy/sympy, 15 min - 1 hour
+- 36 `astropy__astropy-13579` astropy/astropy, 1-4 hours
+- 37 `sphinx-doc__sphinx-8548` sphinx-doc/sphinx, 1-4 hours
+- 38 `pydata__xarray-3993` pydata/xarray, 1-4 hours
+- 39 `sympy__sympy-16597` sympy/sympy, 1-4 hours

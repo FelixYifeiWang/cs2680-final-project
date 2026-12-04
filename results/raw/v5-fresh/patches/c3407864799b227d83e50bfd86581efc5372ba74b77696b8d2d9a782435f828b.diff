@@ -1,0 +1,53 @@
+diff --git a/sklearn/linear_model/logistic.py b/sklearn/linear_model/logistic.py
+index 1999f1dae..763ee920a 100755
+--- a/sklearn/linear_model/logistic.py
++++ b/sklearn/linear_model/logistic.py
+@@ -2120,11 +2120,11 @@ class LogisticRegressionCV(LogisticRegression, BaseEstimator,
+                 zip(iter_classes, iter_encoded_labels)):
+ 
+             if multi_class == 'ovr':
+-                scores = self.scores_[cls]
++                scores_ = self.scores_[cls]
+                 coefs_paths = self.coefs_paths_[cls]
+             else:
+                 # For multinomial, all scores are the same across classes
+-                scores = scores[0]
++                scores_ = scores[0]
+                 # coefs_paths will keep its original shape because
+                 # logistic_regression_path expects it this way
+ 
+@@ -2134,7 +2134,7 @@ class LogisticRegressionCV(LogisticRegression, BaseEstimator,
+                 # the layout of scores is
+                 # [c1, c2, c1, c2, c1, c2]
+                 #   l1_1 ,  l1_2 ,  l1_3
+-                best_index = scores.sum(axis=0).argmax()
++                best_index = scores_.sum(axis=0).argmax()
+ 
+                 best_index_C = best_index % len(self.Cs_)
+                 C_ = self.Cs_[best_index_C]
+@@ -2169,8 +2169,10 @@ class LogisticRegressionCV(LogisticRegression, BaseEstimator,
+             else:
+                 # Take the best scores across every fold and the average of
+                 # all coefficients corresponding to the best scores.
+-                best_indices = np.argmax(scores, axis=1)
+-                if self.multi_class == 'ovr':
++                # For multinomial, scores are repeated across classes, so
++                # use the first slice as in the refit=True branch.
++                best_indices = np.argmax(scores_, axis=1)
++                if multi_class == 'ovr':
+                     w = np.mean([coefs_paths[i, best_indices[i], :]
+                                  for i in range(len(folds))], axis=0)
+                 else:
+@@ -2181,7 +2183,11 @@ class LogisticRegressionCV(LogisticRegression, BaseEstimator,
+                 self.C_.append(np.mean(self.Cs_[best_indices_C]))
+ 
+                 best_indices_l1 = best_indices // len(self.Cs_)
+-                self.l1_ratio_.append(np.mean(l1_ratios_[best_indices_l1]))
++                if l1_ratios_[0] is None:
++                    self.l1_ratio_.append(None)
++                else:
++                    self.l1_ratio_.append(
++                        np.mean(np.asarray(l1_ratios_)[best_indices_l1]))
+ 
+             if multi_class == 'multinomial':
+                 self.C_ = np.tile(self.C_, n_classes)

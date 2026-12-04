@@ -1,0 +1,44 @@
+diff --git a/django/core/management/commands/inspectdb.py b/django/core/management/commands/inspectdb.py
+index f9b4bfb477..32929c75d2 100644
+--- a/django/core/management/commands/inspectdb.py
++++ b/django/core/management/commands/inspectdb.py
+@@ -65,6 +65,7 @@ class Command(BaseCommand):
+             if options['include_views']:
+                 types.add('v')
+ 
++            primary_key_columns = {}
+             for table_name in (options['table'] or sorted(info.name for info in table_info if info.type in types)):
+                 if table_name_filter is not None and callable(table_name_filter):
+                     if not table_name_filter(table_name):
+@@ -79,6 +80,7 @@ class Command(BaseCommand):
+                     except NotImplementedError:
+                         constraints = {}
+                     primary_key_column = connection.introspection.get_primary_key_column(cursor, table_name)
++                    primary_key_columns[table_name] = primary_key_column
+                     unique_columns = [
+                         c['columns'][0] for c in constraints.values()
+                         if c['unique'] and len(c['columns']) == 1
+@@ -120,10 +122,21 @@ class Command(BaseCommand):
+                             rel_type = 'OneToOneField'
+                         else:
+                             rel_type = 'ForeignKey'
++                        rel_table, rel_column = relations[column_name][1], relations[column_name][0]
+                         rel_to = (
+-                            "self" if relations[column_name][1] == table_name
+-                            else table2model(relations[column_name][1])
++                            "self" if rel_table == table_name
++                            else table2model(rel_table)
+                         )
++                        if rel_table == table_name:
++                            rel_primary_key_column = primary_key_column
++                        else:
++                            rel_primary_key_column = primary_key_columns.get(rel_table)
++                            if rel_primary_key_column is None:
++                                rel_primary_key_column = connection.introspection.get_primary_key_column(
++                                    cursor, rel_table)
++                                primary_key_columns[rel_table] = rel_primary_key_column
++                        if rel_column != rel_primary_key_column:
++                            extra_params['to_field'] = rel_column
+                         if rel_to in known_models:
+                             field_type = '%s(%s' % (rel_type, rel_to)
+                         else:

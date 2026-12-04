@@ -1,0 +1,15 @@
+diff --git a/sphinx/util/typing.py b/sphinx/util/typing.py
+index 87707d48f..69376aac5 100644
+--- a/sphinx/util/typing.py
++++ b/sphinx/util/typing.py
+@@ -109,7 +109,9 @@ def restify(cls: Optional[Type]) -> str:
+     from sphinx.util import inspect  # lazy loading
+ 
+     try:
+-        if cls is None or cls is NoneType:
++        if getattr(cls, '__sphinx_mock__', False):
++            return ':py:class:`%s`' % getattr(cls, '__display_name__', repr(cls))
++        elif cls is None or cls is NoneType:
+             return ':py:obj:`None`'
+         elif cls is Ellipsis:
+             return '...'

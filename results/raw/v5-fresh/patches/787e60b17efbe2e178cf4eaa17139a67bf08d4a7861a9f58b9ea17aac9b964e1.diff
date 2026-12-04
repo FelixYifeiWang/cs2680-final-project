@@ -1,0 +1,55 @@
+diff --git a/django/db/models/fields/related.py b/django/db/models/fields/related.py
+index d517d7269b..c2aea9c730 100644
+--- a/django/db/models/fields/related.py
++++ b/django/db/models/fields/related.py
+@@ -914,7 +914,7 @@ class ForeignKey(ForeignObject):
+             return
+ 
+         using = router.db_for_read(self.remote_field.model, instance=model_instance)
+-        qs = self.remote_field.model._default_manager.using(using).filter(
++        qs = self.remote_field.model._base_manager.using(using).filter(
+             **{self.remote_field.field_name: value}
+         )
+         qs = qs.complex_filter(self.get_limit_choices_to())
+diff --git a/tests/model_fields/test_foreignkey.py b/tests/model_fields/test_foreignkey.py
+index d30cca9b5c..6fa15230db 100644
+--- a/tests/model_fields/test_foreignkey.py
++++ b/tests/model_fields/test_foreignkey.py
+@@ -2,7 +2,7 @@ from decimal import Decimal
+ 
+ from django.apps import apps
+ from django.core import checks
+-from django.core.exceptions import FieldError
++from django.core.exceptions import FieldError, ValidationError
+ from django.db import models
+ from django.test import TestCase, skipIfDBFeature
+ from django.test.utils import isolate_apps
+@@ -28,6 +28,28 @@ class ForeignKeyTests(TestCase):
+         fk_model_empty = FkToChar.objects.select_related('out').get(id=fk_model_empty.pk)
+         self.assertEqual(fk_model_empty.out, char_model_empty)
+ 
++    @isolate_apps('model_fields')
++    def test_validate_uses_base_manager(self):
++        class ArticleManager(models.Manager):
++            def get_queryset(self):
++                return super().get_queryset().filter(archived=False)
++
++        class Article(models.Model):
++            title = models.CharField(max_length=100)
++            archived = models.BooleanField(default=False)
++
++            objects = ArticleManager()
++
++        class FavoriteArticle(models.Model):
++            article = models.ForeignKey(Article, on_delete=models.CASCADE)
++
++        archived_article = Article._base_manager.create(title='archived', archived=True)
++        favorite = FavoriteArticle(article=archived_article)
++        try:
++            favorite.full_clean()
++        except ValidationError as exc:
++            self.fail(f'ValidationError raised unexpectedly: {exc}')
++
+     @isolate_apps('model_fields')
+     def test_warning_when_unique_true_on_fk(self):
+         class Foo(models.Model):

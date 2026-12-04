@@ -1,0 +1,28 @@
+diff --git a/sympy/printing/mathml.py b/sympy/printing/mathml.py
+index 3f8b8d49e..f75c7ac6f 100644
+--- a/sympy/printing/mathml.py
++++ b/sympy/printing/mathml.py
+@@ -359,6 +359,11 @@ def translate(s):
+             else:
+                 return s
+ 
++        name = translate(sym.name)
++        if '_' not in sym.name and '^' not in sym.name:
++            ci.appendChild(self.dom.createTextNode(name))
++            return ci
++
+         name, supers, subs = split_super_sub(sym.name)
+         name = translate(name)
+         supers = [translate(sup) for sup in supers]
+@@ -772,6 +777,11 @@ def translate(s):
+             else:
+                 return s
+ 
++        name = translate(sym.name)
++        if '_' not in sym.name and '^' not in sym.name:
++            x.appendChild(self.dom.createTextNode(name))
++            return x
++
+         name, supers, subs = split_super_sub(sym.name)
+         name = translate(name)
+         supers = [translate(sup) for sup in supers]

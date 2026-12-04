@@ -1,0 +1,78 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..d70228a0 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -142,6 +142,7 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         node.depends = []
+         if self.tag:
+             node.uid = self.generate_id()
++        self._handle_annassigns(node)
+ 
+     def visit_classdef(self, node):
+         """visit an astroid.Class node
+@@ -166,6 +167,7 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+             for assignattr in assignattrs:
+                 if not isinstance(assignattr, astroid.Unknown):
+                     self.handle_assignattr_type(assignattr, node)
++        self._handle_annassigns(node)
+         # resolve implemented interface
+         try:
+             node.implements = list(interfaces(node, self.inherited_interfaces))
+@@ -183,6 +185,7 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         node.locals_type = collections.defaultdict(list)
+         if self.tag:
+             node.uid = self.generate_id()
++        self._handle_annassigns(node)
+ 
+     link_project = visit_project
+     link_module = visit_module
+@@ -199,6 +202,8 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         if hasattr(node, "_handled"):
+             return
+         node._handled = True
++        if isinstance(node.parent, astroid.AnnAssign) and node.parent.target is node:
++            return
+         if node.name in node.frame():
+             frame = node.frame()
+         else:
+@@ -223,12 +228,40 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         except astroid.InferenceError:
+             pass
+ 
++    def _handle_annassigns(self, node):
++        """record annotated assignments for a given scope node."""
++        for annassign in node.nodes_of_class(astroid.AnnAssign):
++            if annassign.frame() is not node or annassign.annotation is None:
++                continue
++            try:
++                values = set(annassign.annotation.infer())
++            except astroid.InferenceError:
++                continue
++            values.discard(astroid.Uninferable)
++            if not values:
++                continue
++            if isinstance(annassign.target, astroid.AssignAttr):
++                frame = node
++                while frame is not None and not isinstance(frame, astroid.ClassDef):
++                    frame = frame.parent
++                if frame is None:
++                    continue
++                current = set(frame.instance_attrs_type[annassign.target.attrname])
++                frame.instance_attrs_type[annassign.target.attrname] = list(
++                    current | values
++                )
++            elif isinstance(annassign.target, astroid.AssignName):
++                current = set(node.locals_type[annassign.target.name])
++                node.locals_type[annassign.target.name] = list(current | values)
++
+     @staticmethod
+     def handle_assignattr_type(node, parent):
+         """handle an astroid.assignattr node
+ 
+         handle instance_attrs_type
+         """
++        if isinstance(node.parent, astroid.AnnAssign) and node.parent.target is node:
++            return
+         try:
+             values = set(node.infer())
+             current = set(parent.instance_attrs_type[node.attrname])

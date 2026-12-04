@@ -1,0 +1,47 @@
+diff --git a/sphinx/ext/napoleon/docstring.py b/sphinx/ext/napoleon/docstring.py
+index d36fdd17a..c999d167e 100644
+--- a/sphinx/ext/napoleon/docstring.py
++++ b/sphinx/ext/napoleon/docstring.py
+@@ -273,12 +273,41 @@ class GoogleDocstring:
+         while not self._is_section_break():
+             _name, _type, _desc = self._consume_field(parse_type, prefer_type)
+             if multiple and _name:
+-                for name in _name.split(","):
++                for name in self._split_comma_separated(_name):
+                     fields.append((name.strip(), _type, _desc))
+             elif _name or _type or _desc:
+                 fields.append((_name, _type, _desc,))
+         return fields
+ 
++    def _split_comma_separated(self, text: str) -> List[str]:
++        parts = []  # type: List[str]
++        start = 0
++        depth = 0
++        quote = ''
++        escape = False
++
++        for i, char in enumerate(text):
++            if quote:
++                if escape:
++                    escape = False
++                elif char == '\\':
++                    escape = True
++                elif char == quote:
++                    quote = ''
++            else:
++                if char in ('"', "'"):
++                    quote = char
++                elif char in '([{':
++                    depth += 1
++                elif char in ')]}':
++                    depth = max(depth - 1, 0)
++                elif char == ',' and depth == 0:
++                    parts.append(text[start:i])
++                    start = i + 1
++
++        parts.append(text[start:])
++        return parts
++
+     def _consume_inline_attribute(self) -> Tuple[str, List[str]]:
+         line = next(self._line_iter)
+         _type, colon, _desc = self._partition_field_on_colon(line)

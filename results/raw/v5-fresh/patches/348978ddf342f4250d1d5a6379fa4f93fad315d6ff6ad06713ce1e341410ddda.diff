@@ -1,0 +1,57 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index e3b14a41a0..1e38594cf0 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -414,6 +414,9 @@ class Model(metaclass=ModelBase):
+ 
+         # Set up the storage for instance state
+         self._state = ModelState()
++        self._state.adding = True
++        self._state.db = None
++        self._state.pk_set_explicitly = False
+ 
+         # There is a rather weird disparity here; if kwargs, it's set, then args
+         # overrides it. It should be one or the other; don't duplicate the work
+@@ -432,6 +435,8 @@ class Model(metaclass=ModelBase):
+             for val, field in zip(args, fields_iter):
+                 if val is _DEFERRED:
+                     continue
++                if field.primary_key:
++                    self._state.pk_set_explicitly = True
+                 _setattr(self, field.attname, val)
+         else:
+             # Slower, kwargs-ready version.
+@@ -474,6 +479,8 @@ class Model(metaclass=ModelBase):
+             else:
+                 val = field.get_default()
+ 
++            if field.primary_key and (is_related_object or field.attname in kwargs or field.name in kwargs):
++                self._state.pk_set_explicitly = True
+             if is_related_object:
+                 # If we are passed a related instance, set it using the
+                 # field.name instead of field.attname (e.g. "user" instead of
+@@ -492,6 +499,16 @@ class Model(metaclass=ModelBase):
+                     # Any remaining kwargs must correspond to properties or
+                     # virtual fields.
+                     if prop in property_names or opts.get_field(prop):
++                        field = None
++                        if prop == 'pk':
++                            field = opts.pk
++                        else:
++                            try:
++                                field = opts.get_field(prop)
++                            except FieldDoesNotExist:
++                                pass
++                        if field is not None and field.primary_key:
++                            self._state.pk_set_explicitly = True
+                         if kwargs[prop] is not _DEFERRED:
+                             _setattr(self, prop, kwargs[prop])
+                         del kwargs[prop]
+@@ -851,6 +868,7 @@ class Model(metaclass=ModelBase):
+         if (
+             not force_insert and
+             self._state.adding and
++            not self._state.pk_set_explicitly and
+             self._meta.pk.default and
+             self._meta.pk.default is not NOT_PROVIDED
+         ):

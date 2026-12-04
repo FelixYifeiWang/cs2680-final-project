@@ -1,0 +1,17 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..7bcaf81375 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1095,7 +1095,11 @@ def rc_context(rc=None, fname=None):
+             rcParams.update(rc)
+         yield
+     finally:
+-        dict.update(rcParams, orig)  # Revert to the original rcs.
++        # Use RcParams.update so the backend special-case keeps an already-
++        # resolved backend instead of restoring the auto-backend sentinel,
++        # which would otherwise trigger a backend switch (and close figures)
++        # on the next backend access.
++        rcParams.update(orig)
+ 
+ 
+ def use(backend, *, force=True):

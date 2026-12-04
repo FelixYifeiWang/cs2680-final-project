@@ -2,7 +2,8 @@
 
 Felix Wang, CS2680 final project (research track), December 2026. This is the concise report. Details are in
 [RESULTS.md](RESULTS.md) (v1), [FREEZE.md](FREEZE.md), [FREEZE2.md](FREEZE2.md), [SCREEN3.md](SCREEN3.md),
-[JUDGE4.md](JUDGE4.md) and [FREEZE4.md](FREEZE4.md) (protocols), `results/analysis/*/REPORT.md` (all contrasts), and
+[JUDGE4.md](JUDGE4.md), [FREEZE4.md](FREEZE4.md), [DURING5.md](DURING5.md) and [FREEZE5.md](FREEZE5.md) (protocols),
+[RESULTS5.md](RESULTS5.md) (v5), `results/analysis/*/REPORT.md` (all contrasts), and
 [DIAGNOSIS.md](results/analysis/diagnosis-v1/DIAGNOSIS.md).
 
 **In short.**
@@ -12,6 +13,9 @@ Felix Wang, CS2680 final project (research track), December 2026. This is the co
 - **Bottleneck.** The headroom is in evidence and repair.
 - **Speed study.** On narrow operational judgments, decision models were faster and cheaper per call than
   GPT-5.4 mini. Quality non-inferiority and end-to-end benefit were not established.
+- **During coding (v5, a follow-up with its own budget).** On 80 held-out tasks, the thinking-level switches we
+  tested (a rule, Jev or OpenAI Decisions choosing low or high thinking per step) did not beat fixed medium thinking.
+  Fixed medium solved as many tasks as fixed high (0.738 vs 0.725) at 0.65× the cost.
 
 ## Question and claim
 
@@ -44,6 +48,9 @@ Judging the decision better barely matters. The fresh, frozen eval2 set supporte
 - **Stronger model.** A stronger GPT-5.4 reviewer or coder only tied R.
 - **Speed, v4 held-out.** Decision models answered narrow judgments 4–12× faster than GPT-5.4 mini, but equal
   quality was not established, and this agent makes no such calls.
+- **During coding, v5 held-out (80 tasks).** Switching the coding model's thinking level per step did not beat fixed
+  medium thinking, whether a rule, Jev or OpenAI Decisions made the switch. Dev screens of three other in-loop
+  decisions found nothing to take to held-out.
 
 ## Closest work and the gap
 
@@ -73,7 +80,8 @@ budget and container are then saved. Every configuration resumes from that ident
 **Grading.** The SWE-bench harness grades every final patch and every checkpoint in a separate process. No policy
 sees reference patches or hidden tests.
 
-**Task sets.** All were fixed by seed before any run, and are disjoint:
+**Task sets.** All were fixed by seed before any run. The v1 to v4 sets are disjoint; v5's dev set reuses them, and its
+held-out set is new:
 
 | Set | Size | Role |
 |---|---|---|
@@ -82,6 +90,8 @@ sees reference patches or hidden tests.
 | v1 reserve | 10 | Replacements |
 | v2 dev2 | 10 | Screening |
 | v2 eval2 | 20 | Fresh evaluation |
+| v5 dev5 | 55 | v5 screening: the v1 dev, v1 held-out, dev2 and eval2 tasks |
+| v5 fresh5 + fresh5b | 80 | v5 held-out evaluation: tasks no earlier phase selected |
 
 **Freezes.** Protocols and code hashes were frozen before each evaluation set ran.
 
@@ -91,7 +101,8 @@ sees reference patches or hidden tests.
 - Intervals are 95% task-level bootstraps.
 - No power claim is made. With 20 tasks, only large effects are detectable.
 
-**Spend** is enforced in code, at $80 of API across all phases.
+**Spend** is enforced in code, at $80 of API across the v1 to v4 phases. v5 had a separate $100 budget, with the
+runner stopping at $95.
 
 ## v1: judging with decision APIs (frozen; 20 held-out tasks × 2 repeats)
 
@@ -444,6 +455,140 @@ All four were fixed and documented (`JUDGE4.md`, amendment 1).
 - **Effect on the agent.** None of these judgments has been shown to improve the agent, so for this agent the
   faster calls do not translate into faster or better runs.
 
+## v5: decisions during coding (a follow-up with its own budget)
+
+**Question.** v1 to v4 looked at one moment, the agent's own submission. v5 moves the decision into the coding loop:
+before each model call, a policy chooses GPT-5.4 mini's thinking level (`reasoning_effort`). If a decision model can
+pick out the steps that need careful reasoning, the agent should keep high thinking's accuracy at lower cost and
+runtime. Three other in-loop decisions were screened too: routing failures caused by the environment, reading more of
+a truncated output, and abandoning a stalled approach.
+
+**Setup.** The protocol is `DURING5.md`, with four amendments, each written before the data it governs. Settings
+were frozen in `FREEZE5.md` (tag `freeze-v5`) before any held-out run. Full tables are in `RESULTS5.md` and
+`results/analysis/v5-*/REPORT.md`. v5 had its own $100 API budget, and no v1 to v4 result changed.
+- **Held fixed.** The agent, prompts, tools and coding model of v1 to v4. Limits: 250 steps, $1.00 and 3600 s per
+  run, and 180 s per model request. The request cap is the same in every v5 arm, and a deviation from v1 to v4.
+- **Whole runs.** Each run goes from the issue to the final patch, with no shared prefix. An arm changes only the
+  thinking level of each call.
+- **Arms.**
+  - L, M and H: fixed low, medium and high thinking.
+  - RS, rule switch: high on the first call and after a failed command or a Python run; low otherwise.
+  - JS and OS: before each call, Jev or OpenAI Decisions answers whether the next step needs careful reasoning. High
+    if P(yes) ≥ 0.5, low otherwise.
+- **Metrics.** Solve rate (SWE-bench harness), end-to-end runtime per run, and total API cost per run, including
+  decision calls and retries.
+- **Statistics.** As before: tasks are the units, with 95% task-bootstrap intervals and sign-flip tests, Holm-adjusted
+  over the 8 primary comparisons. The pre-registered criteria are computed by tested code (`analysis/v5_effort.py`).
+
+### v5 development screens (used for choices, not for claims)
+
+**Thinking level** (dev5, the 55 tasks of the v1 and v2 sets: 55 × 1 run × 6 arms = 330 runs;
+`results/analysis/v5-dev/REPORT.md`):
+
+| Arm | Solve rate | Cost $/run | Runtime s/run | High-thinking share |
+|---|---|---|---|---|
+| L | 0.618 | 0.027 | 26 | 0 |
+| M | 0.673 | 0.069 | 64 | 0 (medium) |
+| H | 0.673 | 0.093 | 84 | 1 |
+| RS | 0.691 | 0.062 | 51 | 0.52 |
+| JS | 0.691 | 0.100 | 77 | 0.85 |
+| OS | 0.655 | 0.067 | 48 | 0.38 |
+
+- **The rule switch looked best on dev:** +0.018 over H [−0.055, +0.109], at 0.66× its cost and 0.61× its runtime.
+- **Advance.** All three switches advanced under the stage rule. Jev chose high on 87% of its dev decision calls and
+  OpenAI Decisions on 47%, both inside the pre-set 10–90% band, so τ stayed at 0.5.
+- **Harness timeouts.** Three `sympy__sympy-19040` patches (H, M and OS) timed out twice in the harness. By a rule
+  written before the regrade, they count as unsolved.
+
+**Reading more of a truncated output** (the 38 dev5 tasks with a truncated output in some earlier run; medium
+thinking in every arm; 152 runs; `results/analysis/v5-dev-read/REPORT.md`):
+
+| Arm | Solve rate | Cost $/run | Runtime s/run |
+|---|---|---|---|
+| M, control (rerun in the same queue) | 0.711 | 0.075 | 64 |
+| RX, rule: show error lines from the hidden middle | 0.658 | 0.072 | 63 |
+| JX, Jev decides whether to show more | 0.684 | 0.079 | 71 |
+| OX, OpenAI Decisions decides | 0.684 | 0.083 | 70 |
+
+No read arm met its bar (0.05 above M, or within 0.05 of M at lower cost), so none went to held-out.
+
+**Failure routing and stalls** were screened offline on the 110 v1 to v4 first-submission runs
+(`analysis/v5_decision_points.py`). A live screen needed the decision point in at least 20% of runs, with those runs
+solved less often.
+- **Environmental failures** appeared in 19% of runs, and those runs were solved *more* often (0.71 against 0.65).
+- **Stall signals** appeared in 5% of runs, and in at most 9% of the runs of any v5 dev arm.
+- Neither went to a live screen.
+
+### v5 held-out: 80 fresh tasks (frozen before running)
+
+- **Size.** 80 tasks × 1 run × 6 arms = 480 runs, all submitted and all graded. Before the run, amendment 4 changed
+  the design from 40 tasks × 2 repeats to 80 × 1, at the same cost. On dev, M had disagreed with itself on only 1 of
+  37 tasks run twice, so a second repeat added little.
+- **Tasks.** fresh5 and fresh5b, drawn by seed and disjoint from every earlier set.
+
+| Arm | Solve rate | Cost $/run | Runtime s/run (mean / median) | Calls per run | High-thinking share |
+|---|---|---|---|---|---|
+| L | 0.600 | 0.037 | 41 / 27 | 11.9 | 0 |
+| **M** | **0.738** | 0.074 | 70 / 55 | 16.8 | 0 (medium) |
+| H | 0.725 | 0.113 | 102 / 78 | 19.7 | 1 |
+| RS | 0.662 | 0.074 | 62 / 44 | 15.3 | 0.50 |
+| JS | 0.688 | 0.124 | 104 / 63 | 19.6 | 0.87 |
+| OS | 0.637 | 0.071 | 61 / 41 | 14.0 | 0.44 |
+
+**Paired comparisons** (a − b; ratios are a / b; unadjusted 95% task-bootstrap intervals):
+
+| Comparison | Solve-rate diff [95% CI] | Task wins/losses | Cost ratio | Runtime ratio |
+|---|---|---|---|---|
+| RS vs H | −0.062 [−0.150, +0.025] | 4/9 | 0.66 [0.56, 0.77] | 0.61 [0.52, 0.72] |
+| JS vs H | −0.037 [−0.100, +0.025] | 2/5 | 1.10 [0.94, 1.29] | 1.02 [0.82, 1.29] |
+| OS vs H | −0.087 [−0.175, +0.000] | 3/10 | 0.63 [0.54, 0.73] | 0.60 [0.50, 0.70] |
+| RS vs L | +0.062 [−0.013, +0.138] | 8/3 | 2.01 [1.75, 2.33] | 1.52 [1.28, 1.77] |
+| JS vs L | +0.087 [+0.000, +0.188] | 11/4 | 3.38 [2.81, 4.03] | 2.53 [1.96, 3.25] |
+| OS vs L | +0.037 [−0.062, +0.138] | 10/7 | 1.92 [1.64, 2.26] | 1.48 [1.21, 1.82] |
+| JS vs RS | +0.025 [−0.050, +0.100] | 6/4 | 1.68 [1.44, 1.94] | 1.67 [1.36, 2.04] |
+| OS vs RS | −0.025 [−0.100, +0.050] | 4/6 | 0.96 [0.80, 1.14] | 0.97 [0.81, 1.18] |
+| *Secondary* | | | | |
+| H vs M | −0.013 [−0.075, +0.050] | 3/4 | 1.53 [1.32, 1.79] | 1.46 [1.26, 1.70] |
+| M vs L | +0.138 [+0.037, +0.237] | 14/3 | 2.01 [1.75, 2.33] | 1.70 [1.43, 2.02] |
+| RS vs M | −0.075 [−0.150, +0.000] | 2/8 | 1.00 [0.86, 1.17] | 0.89 [0.76, 1.04] |
+| JS vs M | −0.050 [−0.113, +0.000] | 1/5 | 1.69 [1.43, 1.97] | 1.49 [1.21, 1.86] |
+| OS vs M | −0.100 [−0.175, −0.025] | 1/9 | 0.96 [0.84, 1.10] | 0.87 [0.75, 1.02] |
+
+**Pre-registered criteria** (computed by `analysis/v5_effort.py`): none was met.
+- **(a) No worse than H within 0.05, and cheaper and faster:** not established for RS, JS or OS.
+- **(b) Better than L, at less than H's cost:** not established for any switch.
+- **Decision-model bar** (beat RS on one metric, lose on none): passed by neither JS nor OS.
+- **Tests.** Holm-adjusted p is at least 0.73 for every primary comparison. The OS vs M interval excludes 0, but it is
+  a secondary, unadjusted comparison.
+
+### What v5 shows, and what it does not
+
+- **Fixed medium thinking was the best point tested.** It solved as many tasks as fixed high at 0.65× the cost and
+  0.68× the runtime, and 0.138 more than fixed low.
+- **The switches we tested did not beat it.**
+  - RS and OS cost about what M cost and solved 0.075 and 0.100 fewer tasks. About half their calls ran at low
+    thinking (84 to 126 reasoning tokens per call) and half at high (246 to 343), where M averaged 254. Mixing low
+    and high was not a substitute for steady medium thinking.
+  - The losses were on mid-difficulty tasks (15 min to 1 h): M 0.700, RS 0.600, OS 0.550.
+  - JS answered "needs careful reasoning" on 87% of calls, so it behaved like H, at 1.10× H's cost.
+- **Neither decision model beat the rule switch.**
+- **The dev screen did not carry over.** RS led H by 0.018 on dev and trailed it by 0.062 on held-out. With one run
+  per task, arms differ on only a few tasks (26 of the 80 held-out tasks split the arms), so gaps of a few points do
+  not transfer.
+- **Decision calls were cheap and reliable:** about $0.001 and 1.2 s (JS) or 2.3 s (OS) per run, with no errors in
+  2,687 held-out calls. The switches' costs came from the coding model's thinking, not from the decisions.
+- **What this does not show.** It does not show that decision models cannot help during coding.
+  - Only low/high switching was tested, with one question wording and one pre-registered threshold. A medium/high
+    switch, tuned thresholds, other questions, other models and other scaffolds were not.
+  - With 80 tasks and one run each, solve-rate intervals are ±0.06 to ±0.10 wide, so effects of a few points in
+    either direction cannot be ruled out.
+- **The same pattern as v1, at a second decision point.** A decision model choosing the action did not beat a simple
+  fixed policy.
+
+**v5 spend.** $74.24 of its own $100 budget, over 967 runs: smoke $0.16 (5 runs), dev screen $22.97 (330), read-more
+screen $11.75 (152), held-out $39.37 (480). API cost counts every coding-model call at list price and every billed
+decision call.
+
 ## Integrity, cost and limitations
 
 **Integrity.**
@@ -451,8 +596,8 @@ All four were fixed and documented (`JUDGE4.md`, amendment 1).
 - The agent's container was unchanged after every check (v1 269/269).
 - The critic modified its own clone in 1 of 40 eval2 reviews. That was its clone only; the agent's patch was never
   touched.
-- No reference patch, hidden test or harness test log reached any policy or the author's analysis. Only pass/fail
-  verdicts were read.
+- No reference patch, hidden test or harness test log reached any policy or the author's analysis, in v1 to v5. Only
+  pass/fail verdicts were read.
 - **Final audit.** Before submission, an independent pass checked every headline number and citation against the
   analysis outputs and raw ledgers. It found the following, all corrected in this version:
   - stated freeze times later than the files' timestamps (the order, freeze before run, was always right);
@@ -460,9 +605,10 @@ All four were fixed and documented (`JUDGE4.md`, amendment 1).
   - v1 per-call decision costs stated 2–3× too high;
   - small rounding slips.
 
-**Spend.** API spend was $70.42 across all phases, under the $80 code-enforced cap:
+**Spend.** API spend for v1 to v4 was $70.42, under the $80 code-enforced cap. v5 was tracked separately: $74.24 of
+its own $100 budget (see its section).
 
-| Phase | API |
+| Phase (v1 to v4) | API |
 |---|---|
 | v1 | $21.95 |
 | dev2 screening | $13.38 |
@@ -480,10 +626,14 @@ that turn ends without a tool call. mini-swe-agent's own counter included it.
 - **What was left as recorded.** The dev2 screening report (`results/analysis/dev2/REPORT.md`) is kept as it was
   generated.
 
-Compute was one AWS m7i.4xlarge for about 11 hours in total, roughly $9.50, and it is stopped when idle.
+Compute was one AWS m7i.4xlarge for about 11 hours for v1 to v4, roughly $9.50, and about 5.5 more hours for v5. It
+is stopped when idle.
 
 **Limitations.**
-- **Sample size.** 20 tasks per evaluation set; only large effects are detectable, and the nulls are weak evidence.
+- **Sample size.** 20 tasks per evaluation set in v1 and v2; only large effects are detectable, and the nulls are
+  weak evidence. v5's held-out set had 80 tasks with one run each, with intervals of about ±0.06 to ±0.10.
+- **v5 scope.** Only low/high thinking switches at one threshold reached held-out. Reading more was screened on dev
+  only, and failure routing and stall handling never reached a live test.
 - **One model family.** The main experiments used one coding model, and the v2 critic was the same model. The
   stronger model (gpt-5.4) was screened only on dev2, as reviewer and as coder, not on a fresh set.
 - **τ.** v1's τ could not be calibrated, because every dev checkpoint was correct.

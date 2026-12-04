@@ -1,0 +1,24 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..2f56c79c1b 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1175,6 +1175,19 @@ def get_backend():
+     --------
+     matplotlib.use
+     """
++    # Prefer the backend that pyplot already selected instead of going through
++    # rcParams['backend'], because that accessor may trigger backend
++    # resolution, which can close existing figures.
++    backend = getattr(sys.modules.get("matplotlib.backends"), "backend", None)
++    if backend is not None:
++        return backend
++
++    pyplot = sys.modules.get("matplotlib.pyplot")
++    if pyplot is not None and getattr(pyplot, "_backend_mod", None) is not None:
++        return validate_backend(
++            pyplot._backend_mod.FigureCanvas.__module__.rsplit(".", 1)[-1]
++            .removeprefix("backend_"))
++
+     return rcParams['backend']
+ 
+ 

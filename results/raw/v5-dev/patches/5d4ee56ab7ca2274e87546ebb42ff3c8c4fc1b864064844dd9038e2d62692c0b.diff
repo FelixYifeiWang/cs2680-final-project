@@ -1,0 +1,61 @@
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..4d22fdf85 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -213,12 +213,19 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     """Return a list of stripped string by splitting the string given as
+     argument on `sep` (',' by default), empty strings are discarded.
+ 
++    The separator can be escaped with a backslash, so commas can be preserved
++    in options that accept comma-separated values.
++
+     >>> _splitstrip('a, b, c   ,  4,,')
+     ['a', 'b', 'c', '4']
+     >>> _splitstrip('a')
+     ['a']
+-    >>> _splitstrip('a,\nb,\nc,')
++    >>> _splitstrip('a,
++b,
++c,')
+     ['a', 'b', 'c']
++    >>> _splitstrip(r'a\,b,c')
++    ['a\,b', 'c']
+ 
+     :type string: str or unicode
+     :param string: a csv line
+@@ -229,7 +236,34 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    parts: list[str] = []
++    current: list[str] = []
++    backslashes = 0
++
++    for char in string:
++        if char == "\\":
++            current.append(char)
++            backslashes += 1
++            continue
++        if char == sep and backslashes:
++            current.pop()
++            current.append(char)
++            backslashes = 0
++            continue
++        if char == sep:
++            word = "".join(current).strip()
++            if word:
++                parts.append(word)
++            current = []
++            backslashes = 0
++            continue
++        current.append(char)
++        backslashes = 0
++
++    word = "".join(current).strip()
++    if word:
++        parts.append(word)
++    return parts
+ 
+ 
+ def _unquote(string: str) -> str:

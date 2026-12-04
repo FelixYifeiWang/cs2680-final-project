@@ -1,0 +1,29 @@
+diff --git a/django/db/migrations/executor.py b/django/db/migrations/executor.py
+index 57042a8690..9a9c4ebd14 100644
+--- a/django/db/migrations/executor.py
++++ b/django/db/migrations/executor.py
+@@ -263,7 +263,7 @@ class MigrationExecutor:
+ 
+     def check_replacements(self):
+         """
+-        Mark replacement migrations applied if their replaced set all are.
++        Keep replacement migrations in sync with their replaced set.
+ 
+         Do this unconditionally on every migrate, rather than just when
+         migrations are applied or unapplied, to correctly handle the case
+@@ -275,8 +275,13 @@ class MigrationExecutor:
+         applied = self.recorder.applied_migrations()
+         for key, migration in self.loader.replacements.items():
+             all_applied = all(m in applied for m in migration.replaces)
+-            if all_applied and key not in applied:
+-                self.recorder.record_applied(*key)
++            if all_applied:
++                if key not in applied:
++                    self.recorder.record_applied(*key)
++                    applied[key] = migration
++            elif key in applied:
++                self.recorder.record_unapplied(*key)
++                applied.pop(key, None)
+ 
+     def detect_soft_applied(self, project_state, migration):
+         """

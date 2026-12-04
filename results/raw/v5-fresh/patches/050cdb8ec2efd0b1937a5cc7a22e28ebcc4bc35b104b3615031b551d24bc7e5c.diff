@@ -1,0 +1,47 @@
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index fafc1beee8..2cee1552de 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -479,6 +479,34 @@ class KeyTransformGte(KeyTransformNumericLookupMixin, lookups.GreaterThanOrEqual
+     pass
+ 
+ 
++class KeyTransformIn(lookups.In):
++    def as_sql(self, compiler, connection):
++        vendor = connection.vendor
++        if (
++            self.rhs_is_direct_value() and
++            vendor in {'mysql', 'oracle', 'sqlite'}
++        ):
++            if not self.rhs:
++                raise exceptions.EmptyResultSet
++            sql, params = [], []
++            lookup_class = self.lhs.get_lookup('exact')
++            for value in self.rhs:
++                if hasattr(value, 'resolve_expression'):
++                    lookup_value = value
++                elif value is None:
++                    lookup_value = None
++                else:
++                    lookup_value = json.loads(value)
++                exact_lookup = lookup_class(self.lhs, lookup_value)
++                lookup_sql, lookup_params = exact_lookup.as_sql(
++                    compiler, connection
++                )
++                sql.append('(%s)' % lookup_sql)
++                params.extend(lookup_params)
++            return ' OR '.join(sql), params
++        return super().as_sql(compiler, connection)
++
++
+ KeyTransform.register_lookup(KeyTransformExact)
+ KeyTransform.register_lookup(KeyTransformIExact)
+ KeyTransform.register_lookup(KeyTransformIsNull)
+@@ -494,6 +522,7 @@ KeyTransform.register_lookup(KeyTransformLt)
+ KeyTransform.register_lookup(KeyTransformLte)
+ KeyTransform.register_lookup(KeyTransformGt)
+ KeyTransform.register_lookup(KeyTransformGte)
++KeyTransform.register_lookup(KeyTransformIn)
+ 
+ 
+ class KeyTransformFactory:

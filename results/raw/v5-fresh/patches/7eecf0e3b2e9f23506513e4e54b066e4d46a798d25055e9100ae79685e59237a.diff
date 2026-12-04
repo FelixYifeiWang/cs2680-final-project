@@ -1,0 +1,29 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index 917717bb7..695af8d8a 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -217,7 +217,23 @@ def _complement(self, other):
+             return S.EmptySet
+ 
+         elif isinstance(other, FiniteSet):
+-            return FiniteSet(*[el for el in other if self.contains(el) != True])
++            known_false = []
++            unknown = []
++            for el in other:
++                c = sympify(self.contains(el))
++                if c is S.false:
++                    known_false.append(el)
++                elif c is not S.true:
++                    unknown.append(el)
++
++            known_false = FiniteSet(*known_false)
++            if not unknown:
++                return known_false
++
++            unknown = FiniteSet(*unknown)
++            if known_false is S.EmptySet:
++                return Complement(unknown, self, evaluate=False)
++            return Union(known_false, Complement(unknown, self, evaluate=False))
+ 
+     def symmetric_difference(self, other):
+         """

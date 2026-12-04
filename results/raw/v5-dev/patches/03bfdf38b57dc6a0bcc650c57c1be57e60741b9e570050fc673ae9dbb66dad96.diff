@@ -1,0 +1,36 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 802fd3c997..9855ad4f15 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -1191,6 +1191,15 @@ class _AxesBase(martist.Artist):
+ 
+         xaxis_visible = self.xaxis.get_visible()
+         yaxis_visible = self.yaxis.get_visible()
++        tick_kw_keys = {'tick1On', 'tick2On', 'label1On', 'label2On'}
++        xaxis_major_tick_kw = {k: v for k, v in self.xaxis._major_tick_kw.items()
++                               if k in tick_kw_keys}
++        xaxis_minor_tick_kw = {k: v for k, v in self.xaxis._minor_tick_kw.items()
++                               if k in tick_kw_keys}
++        yaxis_major_tick_kw = {k: v for k, v in self.yaxis._major_tick_kw.items()
++                               if k in tick_kw_keys}
++        yaxis_minor_tick_kw = {k: v for k, v in self.yaxis._minor_tick_kw.items()
++                               if k in tick_kw_keys}
+ 
+         self.xaxis.clear()
+         self.yaxis.clear()
+@@ -1309,6 +1318,15 @@ class _AxesBase(martist.Artist):
+             self.yaxis.set_visible(yaxis_visible)
+             self.patch.set_visible(patch_visible)
+ 
++        if xaxis_major_tick_kw:
++            self.xaxis.set_tick_params(which='major', **xaxis_major_tick_kw)
++        if xaxis_minor_tick_kw:
++            self.xaxis.set_tick_params(which='minor', **xaxis_minor_tick_kw)
++        if yaxis_major_tick_kw:
++            self.yaxis.set_tick_params(which='major', **yaxis_major_tick_kw)
++        if yaxis_minor_tick_kw:
++            self.yaxis.set_tick_params(which='minor', **yaxis_minor_tick_kw)
++
+         self.stale = True
+ 
+     class ArtistList(MutableSequence):

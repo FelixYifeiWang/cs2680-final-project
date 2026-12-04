@@ -1,0 +1,131 @@
+diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py
+index 335773c6a..11869130a 100644
+--- a/sklearn/utils/_set_output.py
++++ b/sklearn/utils/_set_output.py
+@@ -1,5 +1,6 @@
+ from functools import wraps
+ 
++import numpy as np
+ from scipy.sparse import issparse
+ 
+ from . import check_pandas_support
+@@ -12,6 +13,7 @@ def _wrap_in_pandas_container(
+     *,
+     columns,
+     index=None,
++    dtypes=None,
+ ):
+     """Create a Pandas DataFrame.
+ 
+@@ -36,6 +38,9 @@ def _wrap_in_pandas_container(
+     index : array-like, default=None
+         Index for data.
+ 
++    dtypes : pandas Series or dict, default=None
++        Dtypes to apply to the returned DataFrame when possible.
++
+     Returns
+     -------
+     dataframe : DataFrame
+@@ -57,9 +62,14 @@ def _wrap_in_pandas_container(
+             data_to_wrap.columns = columns
+         if index is not None:
+             data_to_wrap.index = index
++        if dtypes is not None:
++            data_to_wrap = data_to_wrap.astype(dtypes, copy=False)
+         return data_to_wrap
+ 
+-    return pd.DataFrame(data_to_wrap, index=index, columns=columns)
++    data_to_wrap = pd.DataFrame(data_to_wrap, index=index, columns=columns)
++    if dtypes is not None:
++        data_to_wrap = data_to_wrap.astype(dtypes, copy=False)
++    return data_to_wrap
+ 
+ 
+ def _get_output_config(method, estimator=None):
+@@ -96,6 +106,66 @@ def _get_output_config(method, estimator=None):
+     return {"dense": dense_config}
+ 
+ 
++def _get_preserved_dtypes(data_to_wrap, original_input, columns):
++    """Return dtypes that can be safely preserved for pandas output.
++
++    Dtypes are preserved column-by-column only when the transformed data is
++    identical to the corresponding columns of the original input. This covers
++    feature selection and other no-op column reordering operations without
++    changing the dtypes of transformers that actually modify feature values.
++    """
++    if not hasattr(original_input, "dtypes") or not hasattr(original_input, "columns"):
++        return None
++
++    pd = check_pandas_support("Setting output container to 'pandas'")
++    pd_dtypes = original_input.dtypes
++    if callable(columns):
++        try:
++            columns = columns()
++        except Exception:
++            return None
++
++    try:
++        preserved = {}
++        # Align the output values with the original columns when possible.
++        # We use a conservative equality check so dtypes are only preserved
++        # when the transformed values are unchanged.
++        if isinstance(data_to_wrap, np.ndarray):
++            if data_to_wrap.ndim == 1:
++                data_to_wrap = data_to_wrap.reshape(-1, 1)
++            if columns is None:
++                return None
++            columns = list(columns)
++            if data_to_wrap.shape[1] != len(columns):
++                return None
++            for i, column in enumerate(columns):
++                if column not in original_input.columns:
++                    continue
++                original_values = original_input[column].to_numpy()
++                transformed_values = np.asarray(data_to_wrap[:, i])
++                if transformed_values.shape != original_values.shape:
++                    continue
++                if np.array_equal(transformed_values, original_values, equal_nan=True):
++                    preserved[column] = pd_dtypes[column]
++            return preserved if preserved else None
++
++        if isinstance(data_to_wrap, pd.DataFrame):
++            for column in data_to_wrap.columns:
++                if column not in original_input.columns:
++                    continue
++                if np.array_equal(
++                    data_to_wrap[column].to_numpy(),
++                    original_input[column].to_numpy(),
++                    equal_nan=True,
++                ):
++                    preserved[column] = pd_dtypes[column]
++            return preserved if preserved else None
++    except Exception:
++        return None
++
++    return None
++
++
+ def _wrap_data_with_container(method, data_to_wrap, original_input, estimator):
+     """Wrap output with container based on an estimator's or global config.
+ 
+@@ -126,11 +196,18 @@ def _wrap_data_with_container(method, data_to_wrap, original_input, estimator):
+     if output_config["dense"] == "default" or not _auto_wrap_is_configured(estimator):
+         return data_to_wrap
+ 
++    dtypes = _get_preserved_dtypes(
++        data_to_wrap=data_to_wrap,
++        original_input=original_input,
++        columns=estimator.get_feature_names_out,
++    )
++
+     # dense_config == "pandas"
+     return _wrap_in_pandas_container(
+         data_to_wrap=data_to_wrap,
+         index=getattr(original_input, "index", None),
+         columns=estimator.get_feature_names_out,
++        dtypes=dtypes,
+     )
+ 
+ 

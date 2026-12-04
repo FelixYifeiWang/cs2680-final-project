@@ -1,0 +1,16 @@
+diff --git a/django/db/migrations/executor.py b/django/db/migrations/executor.py
+index 57042a8690..be09ddd29d 100644
+--- a/django/db/migrations/executor.py
++++ b/django/db/migrations/executor.py
+@@ -250,8 +250,10 @@ class MigrationExecutor:
+         if not fake:
+             with self.connection.schema_editor(atomic=migration.atomic) as schema_editor:
+                 state = migration.unapply(state, schema_editor)
+-        # For replacement migrations, record individual statuses
++        # For replacement migrations, record individual statuses for both the
++        # squashed migration and the migrations it replaces.
+         if migration.replaces:
++            self.recorder.record_unapplied(migration.app_label, migration.name)
+             for app_label, name in migration.replaces:
+                 self.recorder.record_unapplied(app_label, name)
+         else:

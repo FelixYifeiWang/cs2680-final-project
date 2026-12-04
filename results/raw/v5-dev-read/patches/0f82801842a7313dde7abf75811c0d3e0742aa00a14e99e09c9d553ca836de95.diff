@@ -1,0 +1,26 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..9d291ddf08 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1175,7 +1175,20 @@ def get_backend():
+     --------
+     matplotlib.use
+     """
+-    return rcParams['backend']
++    backend = rcParams._get_backend_or_none()
++    if backend is None:
++        # If pyplot has already selected a backend, return it directly instead
++        # of re-resolving the auto backend sentinel.  Re-resolving would call
++        # pyplot.switch_backend(), which closes all figures.
++        try:
++            import matplotlib.backends as backends
++        except ImportError:
++            pass
++        else:
++            backend = getattr(backends, 'backend', None)
++        if backend is None:
++            backend = rcParams['backend']
++    return backend
+ 
+ 
+ def interactive(b):

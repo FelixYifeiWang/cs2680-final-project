@@ -1,0 +1,15 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..a3820607b1 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1175,7 +1175,9 @@ def get_backend():
+     --------
+     matplotlib.use
+     """
+-    return rcParams['backend']
++    # Use the non-resolving accessor so querying the backend does not trigger
++    # backend auto-selection (which would close open figures).
++    return rcParams._get_backend_or_none()
+ 
+ 
+ def interactive(b):

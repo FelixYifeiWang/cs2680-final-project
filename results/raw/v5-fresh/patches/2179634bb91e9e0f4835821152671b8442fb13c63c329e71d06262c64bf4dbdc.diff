@@ -1,0 +1,62 @@
+diff --git a/lib/matplotlib/texmanager.py b/lib/matplotlib/texmanager.py
+index 62aca98a32..ccbd636886 100644
+--- a/lib/matplotlib/texmanager.py
++++ b/lib/matplotlib/texmanager.py
+@@ -54,6 +54,41 @@ def _usepackage_if_not_loaded(package, *, option=None):
+     ) % {"package": package, "option": option}
+ 
+ 
++def _space_mathdefault(tex):
++    """Make spaces inside ``\mathdefault{...}`` explicit.
++
++    TeX ignores literal spaces in math mode, so date labels such as
++    ``$\mathdefault{01 00:00}$`` can appear too cramped.  This keeps the
++    original formatter output unchanged while rendering those spaces as
++    explicit math spaces.
++    """
++    out = []
++    i = 0
++    token = r"\mathdefault{"
++    while True:
++        start = tex.find(token, i)
++        if start == -1:
++            out.append(tex[i:])
++            return "".join(out)
++
++        out.append(tex[i:start])
++        j = start + len(token)
++        depth = 1
++        while j < len(tex) and depth:
++            if tex[j] == '{':
++                depth += 1
++            elif tex[j] == '}':
++                depth -= 1
++            j += 1
++        # Unmatched braces: leave the rest untouched.
++        if depth:
++            out.append(tex[start:])
++            return "".join(out)
++        content = tex[start + len(token):j - 1].replace(' ', r'\ ')
++        out.append(token + content + '}')
++        i = j
++
++
+ class TexManager:
+     """
+     Convert strings to dvi files using TeX, caching the results to a directory.
+@@ -162,6 +197,7 @@ class TexManager:
+         """
+         Return a filename based on a hash of the string, fontsize, and dpi.
+         """
++        tex = _space_mathdefault(tex)
+         s = ''.join([tex, self.get_font_config(), '%f' % fontsize,
+                      self.get_custom_preamble(), str(dpi or '')])
+         return os.path.join(
+@@ -211,6 +247,7 @@ class TexManager:
+                    'monospace': r'{\ttfamily %s}'}.get(self._font_family,
+                                                        r'{\rmfamily %s}')
+ 
++        tex = _space_mathdefault(tex)
+         Path(texfile).write_text(
+             r"""
+ %s

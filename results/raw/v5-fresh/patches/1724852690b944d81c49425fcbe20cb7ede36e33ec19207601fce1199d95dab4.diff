@@ -1,0 +1,22 @@
+diff --git a/lib/matplotlib/text.py b/lib/matplotlib/text.py
+index b2b2195837..2d685f6e2b 100644
+--- a/lib/matplotlib/text.py
++++ b/lib/matplotlib/text.py
+@@ -1240,6 +1240,17 @@ class Text(Artist):
+         if self.get_usetex():
+             if s == " ":
+                 s = r"\ "
++            else:
++                # Date formatters wrap their strings in ``$\mathdefault{...}$``
++                # when ``usetex=True``.  Those strings only use math mode as a
++                # font wrapper, but the resulting TeX math spacing makes date/
++                # time labels look too loose compared to the pre-3.4 output.
++                # If the wrapper does not enclose actual math syntax, unwrap it
++                # so TeX renders the label as plain text instead.
++                stripped = s.replace(r'$\mathdefault{', '').replace('}$', '')
++                if (stripped != s and '\\' not in stripped and '^' not in stripped
++                        and (':' in stripped or any(ch.isalpha() for ch in stripped))):
++                    s = stripped
+             return s, "TeX"
+         elif not self.get_parse_math():
+             return s, False

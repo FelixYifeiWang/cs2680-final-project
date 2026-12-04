@@ -1,0 +1,59 @@
+diff --git a/src/_pytest/main.py b/src/_pytest/main.py
+index 3c205027d..2cd9342ca 100644
+--- a/src/_pytest/main.py
++++ b/src/_pytest/main.py
+@@ -523,24 +523,43 @@ class Session(nodes.FSCollector):
+         if argpath.check(dir=1):
+             assert not names, "invalid arg {!r}".format(arg)
+ 
+-            seen_dirs = set()
++            python_files = self.config.getini("python_files")
++            yielded_package_dirs = set()
+             for path in argpath.visit(
+                 fil=self._visit_filter, rec=self._recurse, bf=True, sort=True
+             ):
+                 dirpath = path.dirpath()
+-                if dirpath not in seen_dirs:
+-                    # Collect packages first.
+-                    seen_dirs.add(dirpath)
+-                    pkginit = dirpath.join("__init__.py")
+-                    if pkginit.exists():
+-                        for x in self._collectfile(pkginit):
+-                            yield x
+-                            if isinstance(x, Package):
+-                                self._pkg_roots[dirpath] = x
+-                if dirpath in self._pkg_roots:
++                if dirpath in yielded_package_dirs:
+                     # Do not collect packages here.
+                     continue
+ 
++                pkginit = dirpath.join("__init__.py")
++                # Only collect a package once we find a Python file in it that
++                # would actually be collected. This avoids importing packages
++                # which only contain an ignored __init__.py.
++                if pkginit.exists() and path.ext == ".py":
++                    if path.basename == "__init__.py":
++                        should_collect_package = any(
++                            path.fnmatch(pattern) for pattern in python_files
++                        )
++                    else:
++                        should_collect_package = any(
++                            path.fnmatch(pattern)
++                            for pattern in python_files + ["__init__.py"]
++                        )
++                    if should_collect_package:
++                        yielded_package_dirs.add(dirpath)
++                        pkg = self._pkg_roots.get(dirpath)
++                        if pkg is None:
++                            for x in self._collectfile(pkginit):
++                                yield x
++                                if isinstance(x, Package):
++                                    self._pkg_roots[dirpath] = x
++                        else:
++                            yield pkg
++                        continue
++                    continue
++
+                 for x in self._collectfile(path):
+                     key = (type(x), x.fspath)
+                     if key in self._node_cache:

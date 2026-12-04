@@ -1,0 +1,89 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..a640e4af 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -218,7 +218,7 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+                     self.visit_module(frame)
+ 
+             current = frame.locals_type[node.name]
+-            values = set(node.infer())
++            values = self._inferred_values(node)
+             frame.locals_type[node.name] = list(set(current) | values)
+         except astroid.InferenceError:
+             pass
+@@ -230,12 +230,74 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         handle instance_attrs_type
+         """
+         try:
+-            values = set(node.infer())
++            values = Linker._inferred_values(
++                node.parent.value,
++                annotation=node.parent.annotation
++                if isinstance(node.parent, astroid.AnnAssign)
++                else None,
++            )
+             current = set(parent.instance_attrs_type[node.attrname])
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:
+             pass
+ 
++    @staticmethod
++    def _assignname_annotation(node):
++        """Return the annotation attached to an AssignName, if any."""
++        parent = node.parent
++        if isinstance(parent, astroid.AnnAssign):
++            return parent.annotation
++        if not isinstance(parent, astroid.Arguments):
++            return None
++
++        posonlyargs = getattr(parent, "posonlyargs", ())
++        posonlyargs_annotations = getattr(parent, "posonlyargs_annotations", ())
++        if node in posonlyargs:
++            index = posonlyargs.index(node)
++            return posonlyargs_annotations[index]
++
++        args = getattr(parent, "args", ())
++        annotations = getattr(parent, "annotations", ())
++        if node in args:
++            index = args.index(node)
++            return annotations[index]
++
++        kwonlyargs = getattr(parent, "kwonlyargs", ())
++        kwonlyargs_annotations = getattr(parent, "kwonlyargs_annotations", ())
++        if node in kwonlyargs:
++            index = kwonlyargs.index(node)
++            return kwonlyargs_annotations[index]
++
++        if node is getattr(parent, "vararg", None):
++            return getattr(parent, "varargannotation", None)
++        if node is getattr(parent, "kwarg", None):
++            return getattr(parent, "kwargannotation", None)
++        return None
++
++    @classmethod
++    def _inferred_values(cls, node, annotation=None):
++        """Infer values, preferring annotations when they are available."""
++        if node is None:
++            return set()
++
++        if annotation is None and isinstance(node, astroid.AssignName):
++            annotation = cls._assignname_annotation(node)
++        elif annotation is None and isinstance(node, astroid.Name):
++            _, assignments = node.lookup(node.name)
++            for assignment in assignments:
++                if isinstance(assignment, astroid.AssignName):
++                    annotation = cls._assignname_annotation(assignment)
++                    if annotation is not None:
++                        break
++
++        if annotation is not None:
++            try:
++                return set(annotation.infer())
++            except astroid.InferenceError:
++                pass
++
++        return set(node.infer())
++
+     def visit_import(self, node):
+         """visit an astroid.Import node
+ 

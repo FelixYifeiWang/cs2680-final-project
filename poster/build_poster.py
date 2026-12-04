@@ -352,6 +352,12 @@ judged version's interval includes zero.</p></div>
 <li>Judging the evidence gave no reliable improvement, with or without a check.</li>
 <li>Why: checks exposed 2 of 14 wrong first submissions, and returned patches were rarely fixed.</li>
 <li>No judge was reliable at readiness (development states, AUROC {min(auc):.2f} to {max(auc):.2f}).</li></ul></div>
+<div><h3>Follow-up: thinking level during coding</h3><ul>
+<li>Held-out, 80 new tasks: fixed medium thinking solved 0.738 at $0.074 and 70 s per run; fixed high 0.725 at
+$0.113 and 102 s.</li>
+<li>Switching low and high per step, by a rule, Jev or OpenAI Decisions, solved 0.637 to 0.688. None of these
+switches beat fixed medium.</li>
+<li>A 55-task dev screen had the rule switch level with high; held-out did not confirm it.</li></ul></div>
 <div><h3>Limitations</h3><ul>
 <li>20 tasks per set: only large effects show.</li>
 <li>One agent and one model family.</li>

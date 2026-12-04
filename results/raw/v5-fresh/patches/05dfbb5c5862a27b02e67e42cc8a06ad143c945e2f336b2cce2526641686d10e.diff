@@ -1,0 +1,19 @@
+diff --git a/sympy/core/mod.py b/sympy/core/mod.py
+index eae25630c..0437ddc60 100644
+--- a/sympy/core/mod.py
++++ b/sympy/core/mod.py
+@@ -123,6 +123,14 @@ def doit(p, q):
+             for arg in p.args:
+                 both_l[isinstance(arg, cls)].append(arg)
+ 
++            if q.is_Number and q.is_Integer:
++                coeff, rest = p.as_coeff_Mul()
++                if coeff.is_Integer and rest.is_integer:
++                    coeff = coeff % q
++                    if coeff == 0:
++                        return S.Zero
++                    p = coeff*rest
++
+             if mod_l and all(inner.args[1] == q for inner in mod_l):
+                 # finding distributive term
+                 non_mod_l = [cls(x, q) for x in non_mod_l]

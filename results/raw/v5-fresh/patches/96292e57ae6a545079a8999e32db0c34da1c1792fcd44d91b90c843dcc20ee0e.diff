@@ -1,0 +1,35 @@
+diff --git a/xarray/core/variable.py b/xarray/core/variable.py
+index 45553eb9..4c8cd557 100644
+--- a/xarray/core/variable.py
++++ b/xarray/core/variable.py
+@@ -855,17 +855,20 @@ class Variable(
+         dims, index_tuple, new_order = self._broadcast_indexes(key)
+ 
+         if not isinstance(value, Variable):
+-            value = as_compatible_data(value)
+-            if value.ndim > len(dims):
+-                raise ValueError(
+-                    "shape mismatch: value array of shape %s could not be "
+-                    "broadcast to indexing result with %s dimensions"
+-                    % (value.shape, len(dims))
+-                )
+-            if value.ndim == 0:
+-                value = Variable((), value)
++            if len(dims) == 0 and self.dtype.kind == "O":
++                value = Variable((), utils.to_0d_object_array(value))
+             else:
+-                value = Variable(dims[-value.ndim :], value)
++                value = as_compatible_data(value)
++                if value.ndim > len(dims):
++                    raise ValueError(
++                        "shape mismatch: value array of shape %s could not be "
++                        "broadcast to indexing result with %s dimensions"
++                        % (value.shape, len(dims))
++                    )
++                if value.ndim == 0:
++                    value = Variable((), value)
++                else:
++                    value = Variable(dims[-value.ndim :], value)
+         # broadcast to become assignable
+         value = value.set_dims(dims).data
+ 

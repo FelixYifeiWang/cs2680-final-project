@@ -1,0 +1,57 @@
+diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py
+index c6a5f9f063..a0e73d4ec2 100644
+--- a/sympy/polys/factortools.py
++++ b/sympy/polys/factortools.py
+@@ -17,6 +17,7 @@
+     dup_degree, dmp_degree,
+     dmp_degree_in, dmp_degree_list,
+     dmp_from_dict,
++    dmp_to_dict,
+     dmp_zero_p,
+     dmp_one,
+     dmp_nest, dmp_raise,
+@@ -1135,11 +1136,43 @@ def dup_ext_factor(f, K):
+     return lc, factors
+ 
+ 
+-def dmp_ext_factor(f, u, K):
++def dmp_ext_factor(f, u, K, factor_base=True):
+     """Factor multivariate polynomials over algebraic number fields. """
+     if not u:
+         return dup_ext_factor(f, K)
+ 
++    if factor_base:
++        try:
++            f0 = dmp_convert(f, u, K, K.dom)
++        except CoercionFailed:
++            pass
++        else:
++            coeff, factors = dmp_factor_list(f0, u, K.dom)
++
++            if not factors:
++                return K.convert(coeff, K.dom), []
++
++            ext_coeff = K.convert(coeff, K.dom)
++            ext_factors = []
++
++            for factor, exp in factors:
++                factor = dmp_convert(factor, u, K.dom, K)
++                total_degree = max(sum(m) for m in dmp_to_dict(factor, u))
++
++                if total_degree <= 1:
++                    ext_factors.append((factor, exp))
++                    continue
++
++                c, fs = dmp_ext_factor(factor, u, K, factor_base=False)
++                ext_coeff = K.mul(ext_coeff, K.pow(c, exp))
++
++                if fs:
++                    ext_factors.extend([(g, k*exp) for g, k in fs])
++                else:
++                    ext_factors.append((factor, exp))
++
++            return ext_coeff, _sort_factors(ext_factors)
++
+     lc = dmp_ground_LC(f, u, K)
+     f = dmp_ground_monic(f, u, K)
+ 

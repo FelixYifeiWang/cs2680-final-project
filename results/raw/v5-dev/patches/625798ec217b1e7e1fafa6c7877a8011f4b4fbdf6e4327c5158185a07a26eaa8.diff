@@ -1,0 +1,33 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 2d3072da04..378e6c4ff7 100755
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -724,12 +724,22 @@ class Colormap:
+                 xa[xa == self.N] = self.N - 1
+                 # Avoid converting large positive values to negative integers.
+                 np.clip(xa, -1, self.N, out=xa)
+-                xa = xa.astype(int)
+-        # Set the over-range indices before the under-range;
+-        # otherwise the under-range values get converted to over-range.
+-        xa[xa > self.N - 1] = self._i_over
+-        xa[xa < 0] = self._i_under
+-        xa[mask_bad] = self._i_bad
++                xa = xa.astype(np.int64)
++        else:
++            mask_over = xa > self.N - 1
++            mask_under = xa < 0
++            if xa.dtype.kind in "uib" and not np.can_cast(self._i_bad, xa.dtype,
++                                                         casting="safe"):
++                # Integer inputs may be stored in a dtype that cannot
++                # represent the special over/under/bad indices. Promote them
++                # before assigning those sentinel values to avoid overflow
++                # warnings and wrapping.
++                xa = xa.astype(np.min_scalar_type(self._i_bad))
++            # Set the over-range indices before the under-range; otherwise the
++            # under-range values get converted to over-range.
++            xa[mask_over] = self._i_over
++            xa[mask_under] = self._i_under
++            xa[mask_bad] = self._i_bad
+ 
+         lut = self._lut
+         if bytes:

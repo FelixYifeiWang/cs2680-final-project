@@ -1,0 +1,34 @@
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index c3fdcdd435..f24e8cb487 100755
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -250,6 +250,11 @@ def _print_Mul(self, expr):
+ 
+         prec = precedence(expr)
+ 
++        def _wrap_denom(d):
++            if '/' in d and not (d.startswith('(') and d.endswith(')')):
++                return '(%s)' % d
++            return d
++
+         # Check for unevaluated Mul. In this case we need to make sure the
+         # identities are visible, multiple Rational factors are not combined
+         # etc so we display in a straight-forward form that fully preserves all
+@@ -292,7 +297,7 @@ def _print_Mul(self, expr):
+             if len(dfactors) > 1:
+                 return '%s/(%s)' % (n, d)
+             elif dfactors:
+-                return '%s/%s' % (n, d)
++                return '%s/%s' % (n, _wrap_denom(d))
+             return n
+ 
+         c, e = expr.as_coeff_Mul()
+@@ -358,7 +363,7 @@ def apow(i):
+         if not b:
+             return sign + '*'.join(a_str)
+         elif len(b) == 1:
+-            return sign + '*'.join(a_str) + "/" + b_str[0]
++            return sign + '*'.join(a_str) + "/" + _wrap_denom(b_str[0])
+         else:
+             return sign + '*'.join(a_str) + "/(%s)" % '*'.join(b_str)
+ 

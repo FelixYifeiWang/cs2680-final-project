@@ -1,0 +1,30 @@
+diff --git a/lib/matplotlib/colorbar.py b/lib/matplotlib/colorbar.py
+index c59b0ac815..50026ad408 100644
+--- a/lib/matplotlib/colorbar.py
++++ b/lib/matplotlib/colorbar.py
+@@ -652,7 +652,7 @@ class Colorbar:
+                 if len(self._y) >= self.n_rasterize:
+                     self.solids.set_rasterized(True)
+         self.dividers.set_segments(
+-            np.dstack([X, Y])[1:-1] if self.drawedges else [])
++            self._edges(X, Y) if self.drawedges else [])
+ 
+     def _add_solids_patches(self, X, Y, C, mappable):
+         hatches = mappable.hatches * len(C)  # Have enough hatches.
+@@ -1205,6 +1205,16 @@ class Colorbar:
+         else:
+             return (Y, X)
+ 
++    def _edges(self, X, Y):
++        """Return the separator line segments for the colorbar cells."""
++        segments = np.dstack([X, Y])
++        rows = np.arange(1, X.shape[0] - 1)
++        if self._extend_lower():
++            rows = np.r_[0, rows]
++        if self._extend_upper():
++            rows = np.r_[rows, X.shape[0] - 1]
++        return segments[rows]
++
+     def _forward_boundaries(self, x):
+         # map boundaries equally between 0 and 1...
+         b = self._boundaries

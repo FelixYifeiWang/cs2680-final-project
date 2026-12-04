@@ -1,0 +1,106 @@
+diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py
+index 335773c6a..2a7c338a7 100644
+--- a/sklearn/utils/_set_output.py
++++ b/sklearn/utils/_set_output.py
+@@ -1,5 +1,6 @@
+ from functools import wraps
+ 
++import numpy as np
+ from scipy.sparse import issparse
+ 
+ from . import check_pandas_support
+@@ -11,7 +12,9 @@ def _wrap_in_pandas_container(
+     data_to_wrap,
+     *,
+     columns,
++    original_input=None,
+     index=None,
++    dtypes=None,
+ ):
+     """Create a Pandas DataFrame.
+ 
+@@ -33,9 +36,17 @@ def _wrap_in_pandas_container(
+         `data_to_wrap` is **not** a dataframe, then columns are
+         `range(n_features)`.
+ 
++    original_input : dataframe, default=None
++        Original input used to determine whether dtypes can safely be restored.
++
+     index : array-like, default=None
+         Index for data.
+ 
++    dtypes : pandas Series or None, default=None
++        Dtypes to preserve when wrapping a numpy array into a DataFrame. If
++        provided, column dtypes are restored by name when possible and only
++        when the output values match the original input values.
++
+     Returns
+     -------
+     dataframe : DataFrame
+@@ -53,13 +64,54 @@ def _wrap_in_pandas_container(
+     pd = check_pandas_support("Setting output container to 'pandas'")
+ 
+     if isinstance(data_to_wrap, pd.DataFrame):
++        original_input_for_preservation = original_input
++        if original_input is data_to_wrap and original_input is not None:
++            original_input_for_preservation = original_input.copy(deep=False)
++
+         if columns is not None:
+             data_to_wrap.columns = columns
+         if index is not None:
+             data_to_wrap.index = index
++        if dtypes is not None:
++            _preserve_dtypes(
++                data_to_wrap,
++                original_input=original_input_for_preservation,
++                dtypes=dtypes,
++            )
+         return data_to_wrap
+ 
+-    return pd.DataFrame(data_to_wrap, index=index, columns=columns)
++    output = pd.DataFrame(data_to_wrap, index=index, columns=columns)
++    if dtypes is not None:
++        _preserve_dtypes(output, original_input=original_input, dtypes=dtypes)
++    return output
++
++
++def _preserve_dtypes(dataframe, *, original_input, dtypes):
++    """Restore dtypes only when output columns match original input values."""
++    if original_input is None:
++        return
++
++    for name in dataframe.columns:
++        if name not in dtypes.index or name not in original_input.columns:
++            continue
++
++        original_column = original_input[name]
++        output_column = dataframe[name]
++
++        if len(output_column) != len(original_column):
++            continue
++
++        if not np.array_equal(output_column.to_numpy(), original_column.to_numpy()):
++            continue
++
++        dtype = dtypes[name]
++        try:
++            dataframe[name] = output_column.astype(dtype)
++        except (TypeError, ValueError):
++            # Keep pandas' inferred dtype when the output cannot be safely cast
++            # back to the original dtype.
++            pass
++
+ 
+ 
+ def _get_output_config(method, estimator=None):
+@@ -129,8 +181,10 @@ def _wrap_data_with_container(method, data_to_wrap, original_input, estimator):
+     # dense_config == "pandas"
+     return _wrap_in_pandas_container(
+         data_to_wrap=data_to_wrap,
++        original_input=original_input,
+         index=getattr(original_input, "index", None),
+         columns=estimator.get_feature_names_out,
++        dtypes=getattr(original_input, "dtypes", None),
+     )
+ 
+ 

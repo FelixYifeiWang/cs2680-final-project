@@ -1,0 +1,16 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 2d3072da04..b73ad93275 100755
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -714,6 +714,11 @@ class Colormap:
+             mask_bad = np.isnan(xa)
+         if not xa.dtype.isnative:
+             xa = xa.byteswap().newbyteorder()  # Native byteorder is faster.
++        if xa.dtype.kind in "uib":
++            # Use a signed integer type large enough to hold the special
++            # over/under/bad indices below without triggering NumPy's
++            # out-of-bounds integer assignment warnings.
++            xa = xa.astype(np.intp, copy=False)
+         if xa.dtype.kind == "f":
+             with np.errstate(invalid="ignore"):
+                 xa *= self.N

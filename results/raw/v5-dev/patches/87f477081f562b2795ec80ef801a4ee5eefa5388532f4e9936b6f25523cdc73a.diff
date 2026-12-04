@@ -1,0 +1,84 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..3e69638e 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -184,6 +184,46 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         if self.tag:
+             node.uid = self.generate_id()
+ 
++    @staticmethod
++    def _annotation_values(node):
++        """Return inferred values from an annotation attached to *node*.
++
++        This is used to prefer type hints over default-value inference when
++        building pyreverse UML data.
++        """
++        parent = node.parent
++        annotation = None
++        def _get_annotation(arguments):
++            for index, arg in enumerate(arguments.posonlyargs):
++                if arg.name == node.name:
++                    return arguments.posonlyargs_annotations[index]
++            for index, arg in enumerate(arguments.args):
++                if arg.name == node.name:
++                    return arguments.annotations[index]
++            for index, arg in enumerate(arguments.kwonlyargs):
++                if arg.name == node.name:
++                    return arguments.kwonlyargs_annotations[index]
++            if node.name == arguments.vararg:
++                return arguments.varargannotation
++            if node.name == arguments.kwarg:
++                return arguments.kwargannotation
++            return None
++
++        if isinstance(parent, astroid.Arguments):
++            annotation = _get_annotation(parent)
++        elif isinstance(parent, astroid.AnnAssign):
++            annotation = parent.annotation
++        else:
++            scope = node.frame()
++            if isinstance(scope, astroid.FunctionDef):
++                annotation = _get_annotation(scope.args)
++        if annotation is None:
++            return None
++        try:
++            return set(annotation.infer())
++        except astroid.InferenceError:
++            return None
++
+     link_project = visit_project
+     link_module = visit_module
+     link_class = visit_classdef
+@@ -218,7 +258,9 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+                     self.visit_module(frame)
+ 
+             current = frame.locals_type[node.name]
+-            values = set(node.infer())
++            values = self._annotation_values(node)
++            if values is None:
++                values = set(node.infer())
+             frame.locals_type[node.name] = list(set(current) | values)
+         except astroid.InferenceError:
+             pass
+@@ -231,6 +273,21 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         """
+         try:
+             values = set(node.infer())
++            if isinstance(node.parent, astroid.Assign):
++                rhs = node.parent.value
++                if isinstance(rhs, astroid.node_classes.Name):
++                    annotation = Linker._annotation_values(rhs)
++                    if annotation is not None:
++                        inferred_is_none = all(
++                            value is astroid.Uninferable
++                            or (
++                                isinstance(value, astroid.Const)
++                                and value.pytype() == "builtins.NoneType"
++                            )
++                            for value in values
++                        )
++                        if inferred_is_none:
++                            values = annotation
+             current = set(parent.instance_attrs_type[node.attrname])
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:

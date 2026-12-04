@@ -1,0 +1,41 @@
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index d5aa968400..c2324a0392 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -375,9 +375,14 @@ class ReverseOneToOneDescriptor:
+ 
+         # Since we're going to assign directly in the cache,
+         # we must manage the reverse relation cache manually.
+-        for rel_obj in queryset:
+-            instance = instances_dict[rel_obj_attr(rel_obj)]
+-            self.related.field.set_cached_value(rel_obj, instance)
++        # However, if the prefetched queryset has its own nested prefetches,
++        # those prefetches may repopulate the same cache with a different
++        # related object (e.g. when following the relation back to its parent),
++        # so skip the manual population in that case.
++        if not queryset._prefetch_related_lookups:
++            for rel_obj in queryset:
++                instance = instances_dict[rel_obj_attr(rel_obj)]
++                self.related.field.set_cached_value(rel_obj, instance)
+         return queryset, rel_obj_attr, instance_attr, True, self.related.get_cache_name(), False
+ 
+     def __get__(self, instance, cls=None):
+@@ -644,10 +649,14 @@ def create_reverse_many_to_one_manager(superclass, rel):
+             queryset = queryset.filter(**query)
+ 
+             # Since we just bypassed this class' get_queryset(), we must manage
+-            # the reverse relation manually.
+-            for rel_obj in queryset:
+-                instance = instances_dict[rel_obj_attr(rel_obj)]
+-                setattr(rel_obj, self.field.name, instance)
++            # the reverse relation manually. However, avoid assigning the
++            # reverse relation when the queryset has nested prefetches, because
++            # those prefetches may need to populate the same relation with a
++            # different related object.
++            if not queryset._prefetch_related_lookups:
++                for rel_obj in queryset:
++                    instance = instances_dict[rel_obj_attr(rel_obj)]
++                    setattr(rel_obj, self.field.name, instance)
+             cache_name = self.field.remote_field.get_cache_name()
+             return queryset, rel_obj_attr, instance_attr, False, cache_name, False
+ 

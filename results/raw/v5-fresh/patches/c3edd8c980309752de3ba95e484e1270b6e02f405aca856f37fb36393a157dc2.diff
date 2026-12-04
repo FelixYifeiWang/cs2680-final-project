@@ -1,0 +1,89 @@
+diff --git a/sphinx/util/typing.py b/sphinx/util/typing.py
+index 87707d48f..827fecd49 100644
+--- a/sphinx/util/typing.py
++++ b/sphinx/util/typing.py
+@@ -104,6 +104,29 @@ def is_system_TypeVar(typ: Any) -> bool:
+     return modname == 'typing' and isinstance(typ, TypeVar)
+ 
+ 
++def _get_qualname(obj: Any) -> Optional[str]:
++    """Return the best available qualified name for *obj*.
++
++    Some mocked objects expose an empty ``__qualname__`` on the instance while
++    the dynamically created type has the usable name. Fall back to the type
++    metadata in that case so references stay meaningful.
++    """
++    qualname = getattr(obj, '__qualname__', None)
++    if qualname:
++        return qualname
++
++    if not isinstance(obj, type):
++        qualname = getattr(type(obj), '__qualname__', None)
++        if qualname:
++            return qualname
++
++        qualname = getattr(type(obj), '__name__', None)
++        if qualname:
++            return qualname
++
++    return getattr(obj, '__name__', None)
++
++
+ def restify(cls: Optional[Type]) -> str:
+     """Convert python class to a reST reference."""
+     from sphinx.util import inspect  # lazy loading
+@@ -192,10 +215,11 @@ def _restify_py37(cls: Optional[Type]) -> str:
+     elif isinstance(cls, typing._SpecialForm):
+         return ':py:obj:`~%s.%s`' % (cls.__module__, cls._name)
+     elif hasattr(cls, '__qualname__'):
++        qualname = _get_qualname(cls)
+         if cls.__module__ == 'typing':
+-            return ':py:class:`~%s.%s`' % (cls.__module__, cls.__qualname__)
++            return ':py:class:`~%s.%s`' % (cls.__module__, qualname)
+         else:
+-            return ':py:class:`%s.%s`' % (cls.__module__, cls.__qualname__)
++            return ':py:class:`%s.%s`' % (cls.__module__, qualname)
+     elif isinstance(cls, ForwardRef):
+         return ':py:class:`%s`' % cls.__forward_arg__
+     else:
+@@ -220,7 +244,7 @@ def _restify_py36(cls: Optional[Type]) -> str:
+         else:
+             qualname = repr(cls).replace('typing.', '')
+     elif hasattr(cls, '__qualname__'):
+-        qualname = '%s.%s' % (module, cls.__qualname__)
++        qualname = '%s.%s' % (module, _get_qualname(cls))
+     else:
+         qualname = repr(cls)
+ 
+@@ -274,10 +298,11 @@ def _restify_py36(cls: Optional[Type]) -> str:
+         else:
+             return ':py:obj:`Union`'
+     elif hasattr(cls, '__qualname__'):
++        qualname = _get_qualname(cls)
+         if cls.__module__ == 'typing':
+-            return ':py:class:`~%s.%s`' % (cls.__module__, cls.__qualname__)
++            return ':py:class:`~%s.%s`' % (cls.__module__, qualname)
+         else:
+-            return ':py:class:`%s.%s`' % (cls.__module__, cls.__qualname__)
++            return ':py:class:`%s.%s`' % (cls.__module__, qualname)
+     elif hasattr(cls, '_name'):
+         # SpecialForm
+         if cls.__module__ == 'typing':
+@@ -355,7 +380,7 @@ def _stringify_py37(annotation: Any) -> str:
+         else:
+             qualname = stringify(annotation.__origin__)  # ex. Union
+     elif hasattr(annotation, '__qualname__'):
+-        qualname = '%s.%s' % (module, annotation.__qualname__)
++        qualname = '%s.%s' % (module, _get_qualname(annotation))
+     elif hasattr(annotation, '__origin__'):
+         # instantiated generic provided by a user
+         qualname = stringify(annotation.__origin__)
+@@ -420,7 +445,7 @@ def _stringify_py36(annotation: Any) -> str:
+         else:
+             qualname = repr(annotation).replace('typing.', '')
+     elif hasattr(annotation, '__qualname__'):
+-        qualname = '%s.%s' % (module, annotation.__qualname__)
++        qualname = '%s.%s' % (module, _get_qualname(annotation))
+     else:
+         qualname = repr(annotation)
+ 

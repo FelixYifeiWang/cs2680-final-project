@@ -1,0 +1,67 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..5390329b 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -223,6 +223,44 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         except astroid.InferenceError:
+             pass
+ 
++    @staticmethod
++    def _infer_annotation(node, name):
++        """Return inferred values for a function argument annotation.
++
++        The attribute type inference used by pyreverse historically relied on
++        the assigned value. When the assigned value is a default such as
++        ``None`` we want to prefer the type annotation instead.
++        """
++        frame = node.frame()
++        if not isinstance(frame, astroid.FunctionDef):
++            return None
++
++        arguments = frame.args
++        arg_names = (
++            [arg.name for arg in arguments.posonlyargs]
++            + [arg.name for arg in arguments.args]
++            + [arg.name for arg in arguments.kwonlyargs]
++        )
++        try:
++            index = arg_names.index(name)
++        except ValueError:
++            return None
++
++        annotations = (
++            list(arguments.posonlyargs_annotations or [])
++            + list(arguments.annotations or [])
++            + list(arguments.kwonlyargs_annotations or [])
++        )
++        if index >= len(annotations):
++            return None
++        annotation = annotations[index]
++        if annotation is None:
++            return None
++        try:
++            return list(astroid.node_classes.unpack_infer(annotation))
++        except astroid.InferenceError:
++            return None
++
+     @staticmethod
+     def handle_assignattr_type(node, parent):
+         """handle an astroid.assignattr node
+@@ -230,7 +268,16 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         handle instance_attrs_type
+         """
+         try:
+-            values = set(node.infer())
++            values = set()
++            assignment = node.parent
++            if isinstance(assignment, astroid.Assign) and isinstance(
++                assignment.value, astroid.Name
++            ):
++                annotated_values = Linker._infer_annotation(node, assignment.value.name)
++                if annotated_values is not None:
++                    values.update(annotated_values)
++            if not values:
++                values.update(node.infer())
+             current = set(parent.instance_attrs_type[node.attrname])
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:

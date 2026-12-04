@@ -1,0 +1,26 @@
+diff --git a/sympy/combinatorics/homomorphisms.py b/sympy/combinatorics/homomorphisms.py
+index bb7bdf32ba..e535355b13 100644
+--- a/sympy/combinatorics/homomorphisms.py
++++ b/sympy/combinatorics/homomorphisms.py
+@@ -314,6 +314,8 @@ def _check_homomorphism(domain, codomain, images):
+         gens = domain.presentation().generators
+         rels = domain.presentation().relators
+     identity = codomain.identity
++    if isinstance(domain, PermutationGroup):
++        gen_map = dict(zip((g.array_form[0][0].name for g in gens), domain.generators))
+ 
+     def _image(r):
+         if r.is_identity:
+@@ -332,9 +334,9 @@ def _image(r):
+             # a generator - hence the need for
+             # both indices
+             while i < len(r):
+-                power = r_arr[j][1]
+-                if isinstance(domain, PermutationGroup) and r[i] in gens:
+-                    s = domain.generators[gens.index(r[i])]
++                sym, power = r_arr[j]
++                if isinstance(domain, PermutationGroup):
++                    s = gen_map[sym.name]
+                 else:
+                     s = r[i]
+                 if s in images:

@@ -1,0 +1,63 @@
+diff --git a/sympy/printing/mathml.py b/sympy/printing/mathml.py
+index 3f8b8d49e..bbd504acc 100644
+--- a/sympy/printing/mathml.py
++++ b/sympy/printing/mathml.py
+@@ -4,6 +4,8 @@
+ 
+ from __future__ import print_function, division
+ 
++import types
++
+ from sympy import sympify, S, Mul
+ from sympy.core.function import _coeff_isneg
+ from sympy.core.compatibility import range
+@@ -115,6 +117,31 @@ def restore_patch(self):
+         Element.writexml = self._Element_writexml_old
+         Text.writexml = self._Text_writexml_old
+ 
++    def _patch_symbol_writexml(self, node):
++        """Serialize token wrappers with script children as bare scripts.
++
++        The symbol printers build a token element (``ci``/``mi``) that keeps
++        the historical DOM structure expected by the tests, but the serialized
++        MathML should not wrap ``msub``/``msup``/``msubsup`` inside another
++        token element. Browsers render the bare script elements correctly.
++        """
++
++        script_tags = ('msub', 'msup', 'msubsup',
++                       'mml:msub', 'mml:msup', 'mml:msubsup')
++
++        if (len(node.childNodes) == 1 and
++                node.childNodes[0].nodeName in script_tags):
++            child = node.childNodes[0]
++
++            def writexml(self, writer, indent="", addindent="", newl=""):
++                # The child already contains the full structure that should be
++                # serialized for presentation/content MathML.
++                child.writexml(writer, indent, addindent, newl)
++
++            node.writexml = types.MethodType(writexml, node)
++
++        return node
++
+ 
+ class MathMLContentPrinter(MathMLPrinterBase):
+     """Prints an expression to the Content MathML markup language.
+@@ -386,7 +413,7 @@ def translate(s):
+                 msubsup.appendChild(join(subs))
+                 msubsup.appendChild(join(supers))
+                 ci.appendChild(msubsup)
+-        return ci
++        return self._patch_symbol_writexml(ci)
+ 
+     _print_MatrixSymbol = _print_Symbol
+     _print_RandomSymbol = _print_Symbol
+@@ -799,7 +826,7 @@ def translate(s):
+                 msubsup.appendChild(join(subs))
+                 msubsup.appendChild(join(supers))
+                 x.appendChild(msubsup)
+-        return x
++        return self._patch_symbol_writexml(x)
+ 
+     def _print_MatrixSymbol(self, sym):
+         return self._print_Symbol(sym, style=self._settings['mat_symbol_style'])

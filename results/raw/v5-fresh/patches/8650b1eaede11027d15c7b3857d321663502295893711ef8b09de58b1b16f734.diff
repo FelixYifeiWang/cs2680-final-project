@@ -1,0 +1,28 @@
+diff --git a/sympy/matrices/common.py b/sympy/matrices/common.py
+index 7ef51bc84..78f1e5054 100755
+--- a/sympy/matrices/common.py
++++ b/sympy/matrices/common.py
+@@ -378,7 +378,10 @@ def hstack(cls, *args):
+             return cls._new()
+ 
+         kls = type(args[0])
+-        return reduce(kls.row_join, args)
++        nonempty = [arg for arg in args if arg]
++        if len(nonempty) == 0:
++            return kls._new(args[-1])
++        return reduce(kls.row_join, nonempty)
+ 
+     def reshape(self, rows, cols):
+         """Reshape the matrix. Total number of elements must remain the same.
+@@ -601,7 +604,10 @@ def vstack(cls, *args):
+             return cls._new()
+ 
+         kls = type(args[0])
+-        return reduce(kls.col_join, args)
++        nonempty = [arg for arg in args if arg]
++        if len(nonempty) == 0:
++            return kls._new(args[-1])
++        return reduce(kls.col_join, nonempty)
+ 
+ 
+ class MatrixSpecial(MatrixRequired):

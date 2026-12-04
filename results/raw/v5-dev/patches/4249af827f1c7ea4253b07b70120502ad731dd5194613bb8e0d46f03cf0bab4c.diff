@@ -1,0 +1,15 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 2d3072da04..adab1cf6c1 100755
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -724,7 +724,9 @@ class Colormap:
+                 xa[xa == self.N] = self.N - 1
+                 # Avoid converting large positive values to negative integers.
+                 np.clip(xa, -1, self.N, out=xa)
+-                xa = xa.astype(int)
++                xa = xa.astype(np.intp)
++        else:
++            xa = xa.astype(np.intp, copy=False)
+         # Set the over-range indices before the under-range;
+         # otherwise the under-range values get converted to over-range.
+         xa[xa > self.N - 1] = self._i_over

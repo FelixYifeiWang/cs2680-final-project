@@ -1,0 +1,65 @@
+diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py
+index 335773c6a..b6dcba185 100644
+--- a/sklearn/utils/_set_output.py
++++ b/sklearn/utils/_set_output.py
+@@ -12,6 +12,8 @@ def _wrap_in_pandas_container(
+     *,
+     columns,
+     index=None,
++    dtypes=None,
++    original_input=None,
+ ):
+     """Create a Pandas DataFrame.
+ 
+@@ -36,6 +38,13 @@ def _wrap_in_pandas_container(
+     index : array-like, default=None
+         Index for data.
+ 
++    dtypes : Series, optional
++        Dtypes of the original input, used to restore dtypes when the wrapped
++        data matches the original values.
++
++    original_input : ndarray or DataFrame, optional
++        Original input of the wrapped method.
++
+     Returns
+     -------
+     dataframe : DataFrame
+@@ -57,9 +66,21 @@ def _wrap_in_pandas_container(
+             data_to_wrap.columns = columns
+         if index is not None:
+             data_to_wrap.index = index
+-        return data_to_wrap
++        output = data_to_wrap
++    else:
++        output = pd.DataFrame(data_to_wrap, index=index, columns=columns)
++
++    if dtypes is not None and columns is not None and original_input is not None:
++        try:
++            expected = original_input[columns]
++        except Exception:
++            expected = None
++
++        if expected is not None and output.shape == expected.shape:
++            if output.astype(object).equals(expected.astype(object)):
++                output = output.astype(expected.dtypes, copy=False)
+ 
+-    return pd.DataFrame(data_to_wrap, index=index, columns=columns)
++    return output
+ 
+ 
+ def _get_output_config(method, estimator=None):
+@@ -127,10 +148,13 @@ def _wrap_data_with_container(method, data_to_wrap, original_input, estimator):
+         return data_to_wrap
+ 
+     # dense_config == "pandas"
++    dtypes = getattr(original_input, "dtypes", None)
+     return _wrap_in_pandas_container(
+         data_to_wrap=data_to_wrap,
+         index=getattr(original_input, "index", None),
+         columns=estimator.get_feature_names_out,
++        dtypes=dtypes,
++        original_input=original_input,
+     )
+ 
+ 

@@ -1,0 +1,57 @@
+diff --git a/src/_pytest/mark/expression.py b/src/_pytest/mark/expression.py
+index 04c73411a..e84111df5 100644
+--- a/src/_pytest/mark/expression.py
++++ b/src/_pytest/mark/expression.py
+@@ -161,6 +161,20 @@ def not_expr(s: Scanner) -> ast.expr:
+         return ret
+     ident = s.accept(TokenType.IDENT)
+     if ident:
++        if ident.value in {"None", "True", "False"}:
++            # ``None``, ``True`` and ``False`` are special-cased by the CPython
++            # compiler and can't be emitted as ``Name`` nodes on debug builds.
++            # Route them through a helper method instead so they still behave as
++            # matcher lookups without tripping compiler assertions.
++            return ast.Call(
++                func=ast.Attribute(
++                    value=ast.Name("_pytest_expression", ast.Load()),
++                    attr="match",
++                    ctx=ast.Load(),
++                ),
++                args=[ast.Str(ident.value)],
++                keywords=[],
++            )
+         return ast.Name(ident.value, ast.Load())
+     s.reject((TokenType.NOT, TokenType.LPAREN, TokenType.IDENT))
+ 
+@@ -168,11 +182,24 @@ def not_expr(s: Scanner) -> ast.expr:
+ class MatcherAdapter(Mapping[str, bool]):
+     """Adapts a matcher function to a locals mapping as required by eval()."""
+ 
++    class NameProxy:
++        __slots__ = ("matcher", "name")
++
++        def __init__(self, matcher: Callable[[str], bool], name: str) -> None:
++            self.matcher = matcher
++            self.name = name
++
++        def __bool__(self) -> bool:
++            return self.matcher(self.name)
++
++        def match(self, value: str) -> "MatcherAdapter.NameProxy":
++            return self.__class__(self.matcher, value)
++
+     def __init__(self, matcher: Callable[[str], bool]) -> None:
+         self.matcher = matcher
+ 
+     def __getitem__(self, key: str) -> bool:
+-        return self.matcher(key)
++        return self.NameProxy(self.matcher, key)
+ 
+     def __iter__(self) -> Iterator[str]:
+         raise NotImplementedError()
+@@ -215,4 +242,4 @@ class Expression:
+         ret = eval(
+             self.code, {"__builtins__": {}}, MatcherAdapter(matcher)
+         )  # type: bool
+-        return ret
++        return bool(ret)

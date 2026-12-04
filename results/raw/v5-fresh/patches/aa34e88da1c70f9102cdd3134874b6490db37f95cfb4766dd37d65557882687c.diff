@@ -1,0 +1,20 @@
+diff --git a/lib/matplotlib/image.py b/lib/matplotlib/image.py
+index 95bb42d75..c63b84bbb 100644
+--- a/lib/matplotlib/image.py
++++ b/lib/matplotlib/image.py
+@@ -533,8 +533,13 @@ class _ImageBase(martist.Artist, cm.ScalarMappable):
+                 # that may have moved input values in/out of range
+                 s_vmin, s_vmax = vrange
+                 if isinstance(self.norm, mcolors.LogNorm):
+-                    if s_vmin < 0:
+-                        s_vmin = max(s_vmin, np.finfo(scaled_dtype).eps)
++                    if (not np.isfinite(s_vmin) or not np.isfinite(s_vmax) or
++                            s_vmin <= 0 or s_vmax <= 0 or s_vmin >= s_vmax):
++                        s_vmin, s_vmax = self.norm.vmin, self.norm.vmax
++                    if s_vmin <= 0:
++                        s_vmin = np.finfo(scaled_dtype).tiny
++                    if s_vmin >= s_vmax:
++                        s_vmin = np.nextafter(s_vmax, 0)
+                 with cbook._setattr_cm(self.norm,
+                                        vmin=s_vmin,
+                                        vmax=s_vmax,

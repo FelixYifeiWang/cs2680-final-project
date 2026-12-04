@@ -1,0 +1,79 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index e3b14a41a0..3cccebdf5c 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -398,11 +398,23 @@ class ModelState:
+     # explicit (non-auto) PKs. This impacts validation only; it has no effect
+     # on the actual save.
+     adding = True
++    # If true, the primary key value was explicitly set during or after
++    # initialization.
++    pk_set = False
++    initialized = False
+     fields_cache = ModelStateFieldsCacheDescriptor()
+ 
+ 
+ class Model(metaclass=ModelBase):
+ 
++    def __setattr__(self, name, value):
++        state = self.__dict__.get('_state')
++        if state is not None and getattr(state, 'initialized', False):
++            meta = getattr(self, '_meta', None)
++            if meta is not None and name in (meta.pk.attname, 'pk'):
++                state.pk_set = value is not None
++        super().__setattr__(name, value)
++
+     def __init__(self, *args, **kwargs):
+         # Alias some things as locals to avoid repeat global lookups
+         cls = self.__class__
+@@ -414,6 +426,7 @@ class Model(metaclass=ModelBase):
+ 
+         # Set up the storage for instance state
+         self._state = ModelState()
++        self._state.initialized = False
+ 
+         # There is a rather weird disparity here; if kwargs, it's set, then args
+         # overrides it. It should be one or the other; don't duplicate the work
+@@ -433,6 +446,8 @@ class Model(metaclass=ModelBase):
+                 if val is _DEFERRED:
+                     continue
+                 _setattr(self, field.attname, val)
++                if field.primary_key and val is not None:
++                    self._state.pk_set = True
+         else:
+             # Slower, kwargs-ready version.
+             fields_iter = iter(opts.fields)
+@@ -440,6 +455,8 @@ class Model(metaclass=ModelBase):
+                 if val is _DEFERRED:
+                     continue
+                 _setattr(self, field.attname, val)
++                if field.primary_key and val is not None:
++                    self._state.pk_set = True
+                 kwargs.pop(field.name, None)
+ 
+         # Now we're left with the unprocessed fields that *must* come from
+@@ -484,6 +501,8 @@ class Model(metaclass=ModelBase):
+             else:
+                 if val is not _DEFERRED:
+                     _setattr(self, field.attname, val)
++                    if field.primary_key and val is not None:
++                        self._state.pk_set = True
+ 
+         if kwargs:
+             property_names = opts._property_names
+@@ -499,6 +518,7 @@ class Model(metaclass=ModelBase):
+                     pass
+             for kwarg in kwargs:
+                 raise TypeError("%s() got an unexpected keyword argument '%s'" % (cls.__name__, kwarg))
++        self._state.initialized = True
+         super().__init__()
+         post_init.send(sender=cls, instance=self)
+ 
+@@ -851,6 +871,7 @@ class Model(metaclass=ModelBase):
+         if (
+             not force_insert and
+             self._state.adding and
++            not getattr(self._state, 'pk_set', False) and
+             self._meta.pk.default and
+             self._meta.pk.default is not NOT_PROVIDED
+         ):

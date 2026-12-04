@@ -1,0 +1,43 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index d9c9b0db04..7053f9189b 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -682,6 +682,29 @@ class QuerySet:
+         for obj in (self.reverse() if self.ordered else self.order_by('-pk'))[:1]:
+             return obj
+ 
++    def _field_is_unique(self, field_name):
++        if field_name == 'pk':
++            return True
++
++        opts = self.model._meta
++        field = opts.get_field(field_name)
++        if field.unique:
++            return True
++
++        unique_field_sets = list(opts.unique_together)
++        unique_field_sets.extend(
++            constraint.fields for constraint in opts.total_unique_constraints
++        )
++        for parent in opts.get_parent_list():
++            unique_field_sets.extend(parent._meta.unique_together)
++            unique_field_sets.extend(
++                constraint.fields for constraint in parent._meta.total_unique_constraints
++            )
++        return any(
++            len(unique_fields) == 1 and unique_fields[0] == field_name
++            for unique_fields in unique_field_sets
++        )
++
+     def in_bulk(self, id_list=None, *, field_name='pk'):
+         """
+         Return a dictionary mapping each of the given IDs to the object with
+@@ -689,7 +712,7 @@ class QuerySet:
+         """
+         assert not self.query.is_sliced, \
+             "Cannot use 'limit' or 'offset' with in_bulk"
+-        if field_name != 'pk' and not self.model._meta.get_field(field_name).unique:
++        if not self._field_is_unique(field_name):
+             raise ValueError("in_bulk()'s field_name must be a unique field but %r isn't." % field_name)
+         if id_list is not None:
+             if not id_list:

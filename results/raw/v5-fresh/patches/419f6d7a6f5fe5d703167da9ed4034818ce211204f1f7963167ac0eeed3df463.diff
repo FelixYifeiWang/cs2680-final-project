@@ -1,0 +1,15 @@
+diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py
+index 773f545af..36dbe34e3 100644
+--- a/src/_pytest/unittest.py
++++ b/src/_pytest/unittest.py
+@@ -178,6 +178,10 @@ class TestCaseFunction(Function):
+         try:
+             skip(reason)
+         except skip.Exception:
++            # Skipped unittest cases never call tearDown(), so don't postpone it
++            # for --pdb: otherwise teardown would run later during pytest's teardown
++            # phase and incorrectly turn the skip into an error.
++            self._explicit_tearDown = None
+             self._store[skipped_by_mark_key] = True
+             self._addexcinfo(sys.exc_info())
+ 

@@ -1,0 +1,60 @@
+diff --git a/sphinx/ext/autodoc/importer.py b/sphinx/ext/autodoc/importer.py
+index d6e73d36a..a0dec2144 100644
+--- a/sphinx/ext/autodoc/importer.py
++++ b/sphinx/ext/autodoc/importer.py
+@@ -165,6 +165,28 @@ Attribute = NamedTuple('Attribute', [('name', str),
+                                      ('value', Any)])
+ 
+ 
++def _get_attr_docstring(subject: Any, objpath: List[str], attr_docs: Dict[Tuple[str, str], List[str]],
++                        name: str) -> Optional[str]:
++    """Return the cached docstring for *name* on *subject* or its bases."""
++
++    namespace = '.'.join(objpath)
++    if namespace and (namespace, name) in attr_docs:
++        return '\n'.join(attr_docs[(namespace, name)])
++
++    # For inherited attributes, the analyzer stores the docstring under the
++    # base class namespace, so look through the MRO as well.
++    for cls in getmro(subject):
++        try:
++            qualname = safe_getattr(cls, '__qualname__')
++        except AttributeError:
++            continue
++
++        if qualname and (qualname, name) in attr_docs:
++            return '\n'.join(attr_docs[(qualname, name)])
++
++    return None
++
++
+ def _getmro(obj: Any) -> Tuple["Type", ...]:
+     warnings.warn('sphinx.ext.autodoc.importer._getmro() is deprecated.',
+                   RemovedInSphinx40Warning)
+@@ -307,14 +329,22 @@ def get_class_members(subject: Any, objpath: List[str], attrgetter: Callable,
+         except AttributeError:
+             pass
+ 
+-    if analyzer:
++    attr_docs = analyzer.find_attr_docs() if analyzer else {}
++
++    if attr_docs:
+         # append instance attributes (cf. self.attr1) if analyzer knows
+-        namespace = '.'.join(objpath)
+-        for (ns, name), docstring in analyzer.attr_docs.items():
+-            if namespace == ns and name not in members:
++        for (ns, name), docstring in attr_docs.items():
++            if '.'.join(objpath) == ns and name not in members:
+                 members[name] = ClassAttribute(subject, name, INSTANCEATTR,
+                                                '\n'.join(docstring))
+ 
++    # Attach docstrings for inherited attributes as well.
++    for member in members.values():
++        if member.docstring is None:
++            docstring = _get_attr_docstring(subject, objpath, attr_docs, member.name)
++            if docstring:
++                member.docstring = docstring
++
+     return members
+ 
+ 

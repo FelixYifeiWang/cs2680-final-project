@@ -1,0 +1,37 @@
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..e3a1bc0 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -344,7 +344,8 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         is_stream = all([
+             hasattr(data, '__iter__'),
+             not isinstance(data, basestring),
+-            not isinstance(data, dict)
++            not isinstance(data, dict),
++            not isinstance(data, (list, tuple))
+         ])
+ 
+         try:
+@@ -386,12 +387,20 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
++        # Avoid sending Content-Length for requests without a body when the
++        # method is one that normally does not use one (e.g. GET).
++        if body is None:
++            if self.method not in ('GET', 'HEAD'):
++                self.headers['Content-Length'] = '0'
++            elif 'Content-Length' in self.headers:
++                del self.headers['Content-Length']
++            return
++
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+             body.seek(0, 0)
+-        elif body is not None:
++        else:
+             self.headers['Content-Length'] = str(len(body))
+ 
+     def prepare_auth(self, auth):

@@ -1,0 +1,14 @@
+diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py
+index 773f545af..1e5f3d49c 100644
+--- a/src/_pytest/unittest.py
++++ b/src/_pytest/unittest.py
+@@ -175,6 +175,9 @@ class TestCaseFunction(Function):
+         self._addexcinfo(rawexcinfo)
+ 
+     def addSkip(self, testcase, reason):
++        # Skipped unittest cases should not run the deferred tearDown that is
++        # only used to support --pdb on failures.
++        self._explicit_tearDown = None
+         try:
+             skip(reason)
+         except skip.Exception:

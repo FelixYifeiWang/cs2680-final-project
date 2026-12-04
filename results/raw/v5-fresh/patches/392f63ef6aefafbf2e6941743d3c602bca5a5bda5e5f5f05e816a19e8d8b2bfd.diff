@@ -1,0 +1,69 @@
+diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py
+index ddfd2b365..964018780 100644
+--- a/sphinx/ext/autodoc/__init__.py
++++ b/sphinx/ext/autodoc/__init__.py
+@@ -594,18 +594,26 @@ class Documenter:
+ 
+         # set sourcename and add content from attribute documentation
+         sourcename = self.get_sourcename()
+-        if self.analyzer:
++        if self.analyzer and self.objpath:
+             attr_docs = self.analyzer.find_attr_docs()
+-            if self.objpath:
+-                key = ('.'.join(self.objpath[:-1]), self.objpath[-1])
+-                if key in attr_docs:
+-                    no_docstring = True
+-                    # make a copy of docstring for attributes to avoid cache
+-                    # the change of autodoc-process-docstring event.
+-                    docstrings = [list(attr_docs[key])]
++            namespace = '.'.join(self.objpath[:-1])
++            key = (namespace, self.objpath[-1])
++            if key not in attr_docs and inspect.isclass(self.parent):
++                for cls in self.parent.__mro__[1:]:
++                    qualname = self.get_attr(cls, '__qualname__', None)
++                    if qualname:
++                        key = (qualname, self.objpath[-1])
++                        if key in attr_docs:
++                            break
++
++            if key in attr_docs:
++                no_docstring = True
++                # make a copy of docstring for attributes to avoid cache
++                # the change of autodoc-process-docstring event.
++                docstrings = [list(attr_docs[key])]
+ 
+-                    for i, line in enumerate(self.process_doc(docstrings)):
+-                        self.add_line(line, sourcename, i)
++                for i, line in enumerate(self.process_doc(docstrings)):
++                    self.add_line(line, sourcename, i)
+ 
+         # add content from docstrings
+         if not no_docstring:
+@@ -689,6 +697,18 @@ class Documenter:
+         else:
+             attr_docs = {}
+ 
++        def has_attr_docs(membername: str) -> bool:
++            if (namespace, membername) in attr_docs:
++                return True
++
++            if inspect.isclass(self.object):
++                for cls in self.object.__mro__[1:]:
++                    qualname = self.get_attr(cls, '__qualname__', None)
++                    if qualname and (qualname, membername) in attr_docs:
++                        return True
++
++            return False
++
+         # process members and determine which to skip
+         for obj in members:
+             membername, member = obj
+@@ -746,7 +766,7 @@ class Documenter:
+                         keep = has_doc or self.options.undoc_members
+                 else:
+                     keep = False
+-            elif (namespace, membername) in attr_docs:
++            elif has_attr_docs(membername):
+                 if want_all and isprivate:
+                     if self.options.private_members is None:
+                         keep = False

@@ -1,0 +1,12 @@
+diff --git a/sympy/core/assumptions.py b/sympy/core/assumptions.py
+index ce4dd30f2..ad4a22b3a 100644
+--- a/sympy/core/assumptions.py
++++ b/sympy/core/assumptions.py
+@@ -168,6 +168,7 @@
+     'algebraic      ->  complex',
+     'real           ->  complex',
+     'real           ->  hermitian',
++    'integer        ->  finite',
+     'imaginary      ->  complex',
+     'imaginary      ->  antihermitian',
+     'complex        ->  commutative',

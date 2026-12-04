@@ -1,0 +1,48 @@
+diff --git a/sympy/combinatorics/homomorphisms.py b/sympy/combinatorics/homomorphisms.py
+index bb7bdf32ba..ae9c1e1499 100644
+--- a/sympy/combinatorics/homomorphisms.py
++++ b/sympy/combinatorics/homomorphisms.py
+@@ -315,11 +315,22 @@ def _check_homomorphism(domain, codomain, images):
+         rels = domain.presentation().relators
+     identity = codomain.identity
+ 
++    if isinstance(domain, PermutationGroup):
++        gen_map = dict(zip((g.array_form[0][0] for g in gens), domain.generators))
++
+     def _image(r):
+         if r.is_identity:
+             return identity
++
++        w = identity
++        if isinstance(domain, PermutationGroup):
++            for sym, power in r.array_form:
++                s = gen_map[sym]
++                if s in images:
++                    w = w*images[s]**power
++                elif s**-1 in images:
++                    w = w*images[s**-1]**power
+         else:
+-            w = identity
+             r_arr = r.array_form
+             i = 0
+             j = 0
+@@ -333,17 +344,14 @@ def _image(r):
+             # both indices
+             while i < len(r):
+                 power = r_arr[j][1]
+-                if isinstance(domain, PermutationGroup) and r[i] in gens:
+-                    s = domain.generators[gens.index(r[i])]
+-                else:
+-                    s = r[i]
++                s = r[i]
+                 if s in images:
+                     w = w*images[s]**power
+                 elif s**-1 in images:
+                     w = w*images[s**-1]**power
+                 i += abs(power)
+                 j += 1
+-            return w
++        return w
+ 
+     for r in rels:
+         if isinstance(codomain, FpGroup):

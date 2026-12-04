@@ -1,0 +1,16 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 85cd8311a7..abae1322fd 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1224,6 +1224,11 @@ class QuerySet:
+             return True
+         if self.query.extra_order_by or self.query.order_by:
+             return True
++        elif self.query.group_by is not None:
++            # A grouped query may suppress the model's default ordering when
++            # compiling SQL, so it shouldn't be treated as ordered unless an
++            # explicit ordering is present.
++            return False
+         elif self.query.default_ordering and self.query.get_meta().ordering:
+             return True
+         else:

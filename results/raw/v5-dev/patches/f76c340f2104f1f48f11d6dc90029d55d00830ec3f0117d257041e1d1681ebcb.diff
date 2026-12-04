@@ -1,0 +1,53 @@
+diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py
+index c6a5f9f063..fb04ee9c31 100644
+--- a/sympy/polys/factortools.py
++++ b/sympy/polys/factortools.py
+@@ -1143,26 +1143,33 @@ def dmp_ext_factor(f, u, K):
+     lc = dmp_ground_LC(f, u, K)
+     f = dmp_ground_monic(f, u, K)
+ 
+-    if all(d <= 0 for d in dmp_degree_list(f, u)):
+-        return lc, []
++    G, f = dmp_primitive(f, u, K)
+ 
+-    f, F = dmp_sqf_part(f, u, K), f
+-    s, g, r = dmp_sqf_norm(f, u, K)
++    factors = []
+ 
+-    factors = dmp_factor_list_include(r, u, K.dom)
++    if not all(d <= 0 for d in dmp_degree_list(f, u)):
++        f, F = dmp_sqf_part(f, u, K), f
++        s, g, r = dmp_sqf_norm(f, u, K)
+ 
+-    if len(factors) == 1:
+-        factors = [f]
+-    else:
+-        H = dmp_raise([K.one, s*K.unit], u, 0, K)
++        factors = dmp_factor_list_include(r, u, K.dom)
++
++        if len(factors) == 1:
++            factors = [f]
++        else:
++            H = dmp_raise([K.one, s*K.unit], u, 0, K)
++
++            for i, (factor, _) in enumerate(factors):
++                h = dmp_convert(factor, u, K.dom, K)
++                h, _, g = dmp_inner_gcd(h, g, u, K)
++                h = dmp_compose(h, H, u, K)
++                factors[i] = h
+ 
+-        for i, (factor, _) in enumerate(factors):
+-            h = dmp_convert(factor, u, K.dom, K)
+-            h, _, g = dmp_inner_gcd(h, g, u, K)
+-            h = dmp_compose(h, H, u, K)
+-            factors[i] = h
++        factors = dmp_trial_division(F, factors, u, K)
+ 
+-    return lc, dmp_trial_division(F, factors, u, K)
++    for g, k in dmp_ext_factor(G, u - 1, K)[1]:
++        factors.insert(0, ([g], k))
++
++    return lc, factors
+ 
+ 
+ def dup_gf_factor(f, K):

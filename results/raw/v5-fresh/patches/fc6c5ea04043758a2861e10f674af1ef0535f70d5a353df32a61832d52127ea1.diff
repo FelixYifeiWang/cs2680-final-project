@@ -1,0 +1,57 @@
+--- a/src/_pytest/config/__init__.py
++++ b/src/_pytest/config/__init__.py
+@@ -406,7 +406,8 @@
+         else:
+             directory = path
+ 
+-        directory = unique_path(directory)
++        directory = directory.realpath()
++        directory_key = unique_path(directory)
+ 
+         # XXX these days we may rather want to use config.rootdir
+         # and allow users to opt into looking into the rootdir parent
+@@ -419,7 +420,7 @@
+             if conftestpath.isfile():
+                 mod = self._importconftest(conftestpath)
+                 clist.append(mod)
+-        self._dirpath2confmods[directory] = clist
++        self._dirpath2confmods[directory_key] = clist
+         return clist
+ 
+     def _rget_with_confmod(self, name, path):
+@@ -435,27 +436,29 @@
+         # Use realpath to avoid loading the same conftest twice
+         # with build systems that create build directories containing
+         # symlinks to actual files.
+-        conftestpath = unique_path(conftestpath)
++        conftestpath = conftestpath.realpath()
++        conftestpath_key = unique_path(conftestpath)
+         try:
+-            return self._conftestpath2mod[conftestpath]
++            return self._conftestpath2mod[conftestpath_key]
+         except KeyError:
+             pkgpath = conftestpath.pypkgpath()
+             if pkgpath is None:
+                 _ensure_removed_sysmodule(conftestpath.purebasename)
+             try:
+                 mod = conftestpath.pyimport()
++                mod.__file__ = str(conftestpath_key)
+                 if (
+                     hasattr(mod, "pytest_plugins")
+                     and self._configured
+                     and not self._using_pyargs
+                 ):
+-                    _fail_on_non_top_pytest_plugins(conftestpath, self._confcutdir)
++                    _fail_on_non_top_pytest_plugins(conftestpath_key, self._confcutdir)
+             except Exception:
+-                raise ConftestImportFailure(conftestpath, sys.exc_info())
++                raise ConftestImportFailure(conftestpath_key, sys.exc_info())
+ 
+             self._conftest_plugins.add(mod)
+-            self._conftestpath2mod[conftestpath] = mod
+-            dirpath = conftestpath.dirpath()
++            self._conftestpath2mod[conftestpath_key] = mod
++            dirpath = conftestpath_key.dirpath()
+             if dirpath in self._dirpath2confmods:
+                 for path, mods in self._dirpath2confmods.items():
+                     if path and path.relto(dirpath) or path == dirpath:

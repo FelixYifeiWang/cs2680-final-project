@@ -1,0 +1,72 @@
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..92fa292f9 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -210,15 +210,23 @@ def register_plugins(linter: PyLinter, directory: str) -> None:
+ 
+ 
+ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+-    """Return a list of stripped string by splitting the string given as
++    """Return a list of stripped strings by splitting the string given as
+     argument on `sep` (',' by default), empty strings are discarded.
+ 
++    Commas enclosed in matching single or double quotes are preserved so that
++    quoted values can contain separators. A backslash can also be used to escape
++    a separator.
++
+     >>> _splitstrip('a, b, c   ,  4,,')
+     ['a', 'b', 'c', '4']
+     >>> _splitstrip('a')
+     ['a']
+     >>> _splitstrip('a,\nb,\nc,')
+     ['a', 'b', 'c']
++    >>> _splitstrip('"(foo{1,3})"')
++    ['(foo{1,3})']
++    >>> _splitstrip(r'(foo{1\,3})')
++    ['(foo{1,3})']
+ 
+     :type string: str or unicode
+     :param string: a csv line
+@@ -229,8 +237,41 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    words: list[str] = []
++    current: list[str] = []
++    quote: str | None = None
++    escaped = False
++
++    for char in string:
++        if escaped:
++            current.append(char)
++            escaped = False
++            continue
++        if char == "\\":
++            escaped = True
++            continue
++        if char in "\"\'":
++            if quote is None:
++                quote = char
++            elif quote == char:
++                quote = None
++            current.append(char)
++            continue
++        if char == sep and quote is None:
++            word = "".join(current).strip()
++            if word:
++                words.append(_unquote(word))
++            current = []
++            continue
++        current.append(char)
++
++    if escaped:
++        current.append("\\")
+ 
++    word = "".join(current).strip()
++    if word:
++        words.append(_unquote(word))
++    return words
+ 
+ def _unquote(string: str) -> str:
+     """Remove optional quotes (simple or double) from the string.

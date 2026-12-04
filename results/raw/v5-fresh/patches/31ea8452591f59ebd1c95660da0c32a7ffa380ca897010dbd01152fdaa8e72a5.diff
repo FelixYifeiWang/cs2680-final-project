@@ -1,0 +1,27 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 85cd8311a7..dd49e9a6e3 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1218,16 +1218,18 @@ class QuerySet:
+     def ordered(self):
+         """
+         Return True if the QuerySet is ordered -- i.e. has an order_by()
+-        clause or a default ordering on the model (or is empty).
++        clause or a default ordering on the model, except when a GROUP BY
++        query suppresses that ordering (or is empty).
+         """
+         if isinstance(self, EmptyQuerySet):
+             return True
+         if self.query.extra_order_by or self.query.order_by:
+             return True
+-        elif self.query.default_ordering and self.query.get_meta().ordering:
+-            return True
+-        else:
++        if self.query.group_by is not None:
+             return False
++        if self.query.default_ordering and self.query.get_meta().ordering:
++            return True
++        return False
+ 
+     @property
+     def db(self):

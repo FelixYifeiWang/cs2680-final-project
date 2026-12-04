@@ -1,0 +1,48 @@
+diff --git a/django/apps/registry.py b/django/apps/registry.py
+index 408964a146..0f0cd77942 100644
+--- a/django/apps/registry.py
++++ b/django/apps/registry.py
+@@ -146,7 +146,7 @@ class Apps:
+ 
+     def get_app_config(self, app_label):
+         """
+-        Import applications and returns an app config for the given label.
++        Return the app config for the given label.
+ 
+         Raise LookupError if no application exists with this label.
+         """
+@@ -154,6 +154,10 @@ class Apps:
+         try:
+             return self.app_configs[app_label]
+         except KeyError:
++            app_label_lower = app_label.lower()
++            for app_config in self.get_app_configs():
++                if app_config.label.lower() == app_label_lower:
++                    return app_config
+             message = "No installed app with label '%s'." % app_label
+             for app_config in self.get_app_configs():
+                 if app_config.name == app_label:
+@@ -264,10 +268,20 @@ class Apps:
+         Similar to get_model(), but doesn't require that an app exists with
+         the given app_label.
+ 
+-        It's safe to call this method at import time, even while the registry
+-        is being populated.
++        It's safe to call this method at import time, even while the registry is
++        being populated.
+         """
+-        model = self.all_models[app_label].get(model_name.lower())
++        try:
++            app_models = self.all_models[app_label]
++        except KeyError:
++            app_label_lower = app_label.lower()
++            for registered_app_label, app_models in self.all_models.items():
++                if registered_app_label.lower() == app_label_lower:
++                    break
++            else:
++                raise LookupError(
++                    "Model '%s.%s' not registered." % (app_label, model_name))
++        model = app_models.get(model_name.lower())
+         if model is None:
+             raise LookupError(
+                 "Model '%s.%s' not registered." % (app_label, model_name))
