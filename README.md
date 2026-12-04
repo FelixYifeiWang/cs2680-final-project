@@ -39,7 +39,7 @@ agent states, using two decision APIs (TypeSafe Jev and OpenAI Decisions).
 | `tasks/` | Task splits, fixed by seed before any run |
 | `tests/` | Unit tests (no API calls) |
 | `poster/` | The 36 × 24 in poster (`poster.pdf`), its builder, and print notes |
-| `demo/` | Two-minute animated architecture walkthrough (`walkthrough.html`) and its video |
+| `demo/` | Two-minute animated walkthrough of both decision points and their results (`walkthrough.html`), and its video |
 | `configs/`, `tools/` | Model price registry for the agent; remote-run helper |
 
 ## Path 1: reproduce every result from the saved data (no API keys, no Docker, no cost)
@@ -222,10 +222,12 @@ Every figure labels its axes and units and uses marker shapes, not only color, s
 
 ## Demo and poster
 
-- **Walkthrough.** `demo/walkthrough.html` is a two-minute animated architecture walkthrough of the five versions.
+- **Walkthrough.** `demo/walkthrough.html` is a two-minute (115 s) animated walkthrough: both decision points, the v5
+  router variants (fixed, rule, Jev or OpenAI Decisions), the submission versions, and the measured results of each.
   - It runs offline in a browser: Space plays or pauses, the arrow keys move between scenes, and the chips pick a
     version.
-  - It is a diagram, not a recording of a run.
+  - The architecture scenes are diagrams, not recordings of a run. The two results scenes show measured values from
+    the figure CSVs.
   - `demo/walkthrough.mp4` is the same animation exported frame by frame (`node demo/export_video.mjs`).
 - **Poster.** `poster/poster.pdf` is the 36 × 24 in print poster: one coding agent with two decision points (during
   coding and at submission), then the key result of each. Print settings and font sizes are in `poster/PRINT.md`;

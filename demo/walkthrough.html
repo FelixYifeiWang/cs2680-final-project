@@ -3,12 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Submit Gate Walkthrough</title>
+<title>Coding Agent Decisions Walkthrough</title>
 <!--
   Architecture walkthrough for the CS2680 final project (offline, no dependencies).
   Open in a browser. Space plays or pauses; the arrow keys move between scenes; the chips jump to a version.
   ?render=1 hides the controls; window.renderAt(seconds) draws one frame (used by demo/export_video.mjs).
-  This is a diagram of the five versions, not a recording of a run. Motion and timing are illustrative.
+  One coding agent, two decision points: during coding (v5, the router picks low or high thinking before each model
+  call) and at submission (v1 to v4). Architecture scenes are diagrams, not recordings of a run; motion and timing are
+  illustrative. The two results scenes show measured values from figures/fig_v5_effort.csv, fig_v1_results.csv,
+  fig_v2_results.csv and fig_r_replication.csv. Scenes taken over from the submit-only version play at a set speed-up
+  (nat = their original length).
 -->
 <style>
   :root {
@@ -49,16 +53,17 @@
 // ---------------------------------------------------------------------------------------------------------------
 // Timeline. Durations are presentation pacing only; they say nothing about how long a real run takes.
 const SCENES = [
-  { id: "intro",  chip: "Intro",               dur: 7 },
-  { id: "shared", chip: "Shared setup",        dur: 10 },
-  { id: "A",      chip: "Submit directly",     dur: 9 },
-  { id: "R",      chip: "Send back once",      dur: 13 },
-  { id: "B",      chip: "Model judges",        dur: 15 },
-  { id: "C",      chip: "Rule picks a check",  dur: 16 },
-  { id: "D",      chip: "Model picks a check", dur: 16 },
-  { id: "more",   chip: "Also tested",         dur: 10 },
-  { id: "found",  chip: "Findings",            dur: 16 },
-  { id: "limits", chip: "Limitations",         dur: 8 },
+  { id: "intro",     chip: "Intro",               dur: 7 },
+  { id: "coding",    chip: "During coding",       dur: 22 },
+  { id: "codingres", chip: "Coding results",      dur: 15 },
+  { id: "shared",    chip: "At submission",       dur: 7,   nat: 10 },
+  { id: "A",         chip: "Submit directly",     dur: 4.5, nat: 9 },
+  { id: "R",         chip: "Send back once",      dur: 8.5, nat: 13 },
+  { id: "B",         chip: "Model judges",        dur: 9,   nat: 15 },
+  { id: "C",         chip: "Rule picks a check",  dur: 9,   nat: 16 },
+  { id: "D",         chip: "Model picks a check", dur: 9,   nat: 16 },
+  { id: "subres",    chip: "Submission results",  dur: 11 },
+  { id: "takeaways", chip: "Takeaways",           dur: 13 },
 ];
 let acc = 0;
 for (const s of SCENES) { s.start = acc; acc += s.dur; }
@@ -67,7 +72,8 @@ const TOTAL = acc;
 // ---------------------------------------------------------------------------------------------------------------
 // Small helpers
 const C = { paper: "#FBF8F3", ink: "#2B2A28", muted: "#8C857B", faint: "#E7E1D6", sage: "#B5CBAE", sky: "#B3C8DE",
-            clay: "#E8BDA6", sand: "#EEDDB3", lilac: "#CBC0DF", rose: "#E3A69C", green: "#6E9C6A", red: "#C0776B" };
+            clay: "#E8BDA6", sand: "#EEDDB3", lilac: "#CBC0DF", rose: "#E3A69C", green: "#6E9C6A", red: "#C0776B",
+            sageTint: "#EEF3EB", sandTint: "#F6F0E4", lilacTint: "#F4F0F8" };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 const ramp = (t, a, b) => ease(clamp((t - a) / (b - a)));
@@ -174,6 +180,45 @@ function gauge(x, y, value, op) {          // readiness gauge with a threshold t
     `<circle cx="0" cy="0" r="4" fill="${C.ink}"/>` + text(0, 22, "threshold", { size: 12, fill: C.muted, anchor: "middle" }) + `</g>`;
 }
 
+// Helpers for the two-decision-point scenes
+function arrowLine(x1, y1, x2, y2, o = {}) {
+  const a = Math.atan2(y2 - y1, x2 - x1), hx = x2 - 12 * Math.cos(a), hy = y2 - 12 * Math.sin(a), col = o.color || C.ink;
+  return `<line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}" stroke="${col}" stroke-width="${o.w || 1.8}"${o.dashed ? ' stroke-dasharray="7 6"' : ""}/>` +
+         `<polygon points="${x2},${y2} ${hx + 6 * Math.sin(a)},${hy - 6 * Math.cos(a)} ${hx - 6 * Math.sin(a)},${hy + 6 * Math.cos(a)}" fill="${col}"/>`;
+}
+function issueSheet(x, y) {
+  return `<g transform="translate(${x} ${y})"><rect x="-26" y="-34" width="52" height="68" rx="5" fill="#fff" stroke="${C.ink}" stroke-width="1.8"/>` +
+         `<line x1="-15" y1="-16" x2="15" y2="-16" stroke="${C.muted}" stroke-width="2"/><line x1="-15" y1="-6" x2="12" y2="-6" stroke="${C.muted}" stroke-width="2"/><line x1="-15" y1="4" x2="15" y2="4" stroke="${C.muted}" stroke-width="2"/>` +
+         text(0, 62, "Issue", { size: 16, weight: 600, anchor: "middle" }) + `</g>`;
+}
+function badge(x, y, n) {
+  return `<circle cx="${x}" cy="${y}" r="15" fill="${C.ink}"/>` + text(x, y + 6, n, { size: 17, weight: 700, fill: "#fff", anchor: "middle" });
+}
+function terminal(x, y) {                    // the command the agent runs, with its label inside
+  return `<rect x="${x - 100}" y="${y - 30}" width="200" height="60" rx="9" fill="#fff" stroke="${C.ink}" stroke-width="1.8"/>` +
+         text(x - 80, y + 8, ">_", { size: 22, weight: 700 }) + text(x - 44, y + 6, "runs a command", { size: 15, weight: 600 });
+}
+function tray(x, y) {
+  return `<path d="M ${x - 40} ${y - 18} L ${x - 33} ${y + 14} L ${x + 33} ${y + 14} L ${x + 40} ${y - 18}" fill="#fff" stroke="${C.ink}" stroke-width="1.8"/>`;
+}
+function levelChip(x, y, level, op) {        // the thinking level the router chose for the next call
+  const fill = { low: C.sageTint, medium: C.sage, high: C.green }[level], dark = level === "high";
+  return `<g opacity="${op}"><rect x="${x - 86}" y="${y - 17}" width="172" height="34" rx="17" fill="${fill}" stroke="${C.ink}" stroke-width="1.6"/>` +
+         text(x, y + 6, `${level} thinking`, { size: 16, weight: 700, anchor: "middle", fill: dark ? "#fff" : C.ink }) + `</g>`;
+}
+function dialLMH(x, y, lit) {                 // fixed thinking: one level per arm, the same on every call
+  return ["L", "M", "H"].map((s, i) => {
+    const on = s === lit, fill = [C.sageTint, C.sage, C.green][i], cx = x - 52 + i * 52;
+    return `<rect x="${cx - 21}" y="${y - 21}" width="42" height="42" rx="9" fill="${fill}" stroke="${C.ink}" stroke-width="${on ? 3 : 1.4}" opacity="${on ? 1 : 0.55}"/>` +
+           text(cx, y + 7, s, { size: 18, weight: 700, anchor: "middle", fill: i === 2 ? "#fff" : C.ink, opacity: on ? 1 : 0.6 });
+  }).join("");
+}
+function slip(x, y, kind, op) {               // a command's visible output
+  const col = kind === "error" ? C.red : C.green;
+  return `<g opacity="${op}"><rect x="${x - 44}" y="${y - 15}" width="88" height="30" rx="5" fill="#fff" stroke="${col}" stroke-width="1.8"/>` +
+         text(x, y + 6, kind === "error" ? "error" : "ok", { size: 15, weight: 600, anchor: "middle", fill: col }) + `</g>`;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Fixed workshop layout (the shared structure). Only the gate between the flag and the outbox changes.
 const PY = 400;                                      // the line the patch card travels along
@@ -237,12 +282,13 @@ function sandbox(op) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Scenes. Each returns the dynamic drawing for local time u (seconds since the scene started).
-function header(u, label, title, sub) {
+const MEASURED = "Measured results, from the repository's analysis files.";
+function header(u, label, title, sub, note) {
   const k = ramp(u, 0, 0.6);
-  return text(60, 68, "ARCHITECTURE WALKTHROUGH", { size: 14, weight: 600, fill: C.muted, spacing: 2.5 }) +
-         text(1540, 68, "Illustrative diagram, not a live run. Motion does not show measured time.", { size: 14, fill: C.muted, anchor: "end" }) +
+  return text(60, 68, label || "ARCHITECTURE WALKTHROUGH", { size: 14, weight: 600, fill: C.muted, spacing: 2.5 }) +
+         text(1540, 68, note || "Illustrative diagram, not a live run. Motion does not show measured time.", { size: 14, fill: C.muted, anchor: "end" }) +
          `<g opacity="${k}">` + text(60, 116, title, { size: 34, weight: 600 }) + (sub ? text(60, 152, sub, { size: 19, fill: C.muted }) : "") + `</g>` +
-         (label ? text(60, 116 - 0, "", {}) : "");
+         "";
 }
 function people(t, o = {}) {
   let g = character("coder", ...P.coder, t, { label: "Coder", sub: "GPT-5.4 mini agent", busy: o.coderBusy, active: o.coderActive });
@@ -260,20 +306,41 @@ const at = (name, dy = -92) => [P[name][0], P[name][1] + dy];       // card posi
 
 const SCENE_DRAW = {
   intro(u, t) {
-    const k = i => ramp(u, 0.6 + i * 0.5, 1.2 + i * 0.5);
-    let g = header(u, null, "What should happen when a coding agent says it is done?",
-                   "A walkthrough of the five versions compared on SWE-bench Verified.");
-    g += `<g opacity="${k(0)}">` + backdrop(t, "intro", false) + `</g>`;
-    g += character("coder", ...P.coder, t, { label: "Coder", sub: "GPT-5.4 mini agent", opacity: k(1) });
-    g += character("model", ...P.judge, t, { label: "Decision model", sub: "Jev or OpenAI Decisions", opacity: k(2) });
-    g += character("check", ...P.check, t, { label: "Check runner", opacity: k(3) });
-    g += character("evaluator", ...P.evaluator, t, { label: "Evaluator", sub: "SWE-bench harness", opacity: k(4) });
-    g += card(...at("coder"), { opacity: k(1) });
-    g += `<g opacity="${ramp(u, 4.5, 5.5)}">` + text(800, 732, "Same agent and same task in every version. Only the step after the first submission changes.", { size: 20, anchor: "middle" }) + `</g>`;
-    return g + legend(t, false, false, false);
+    const k = i => ramp(u, 0.4 + i * 0.7, 1.0 + i * 0.7), Y = 480;
+    let g = header(u, null, "Judge, send back, or think harder?",
+                   "Decision models at two points in a coding agent, tested on SWE-bench Verified.");
+    g += `<g opacity="${k(0)}">` + issueSheet(110, Y) + arrowLine(148, Y, 208, Y) + `</g>`;
+    // decision point 1: during coding (v5)
+    g += `<g opacity="${k(1)}"><rect x="215" y="262" width="590" height="420" rx="26" fill="${C.sageTint}"/>` + badge(250, 304, "1") +
+         text(276, 312, "During coding", { size: 24, weight: 600 }) +
+         text(240, 346, "v5: before each model call, low or high thinking?", { size: 16, fill: C.muted }) +
+         arrowLine(366, Y, 452, Y) + arrowLine(546, Y, 590, Y) +
+         `<path d="M 692 ${Y + 30} L 692 ${Y + 128} Q 692 ${Y + 146} 674 ${Y + 146} L 244 ${Y + 146} Q 226 ${Y + 146} 226 ${Y + 128} L 226 ${Y + 18} Q 226 ${Y} 244 ${Y}" fill="none" stroke="${C.ink}" stroke-width="1.6"/>` +
+         arrowLine(244, Y, 276, Y) + text(460, Y + 170, "every step, until it submits", { size: 14, fill: C.muted, anchor: "middle" }) + `</g>`;
+    g += character("model", 320, Y, t, { label: "Router", sub: "rule or decision model", opacity: k(1) });
+    g += character("coder", 500, Y, t, { label: "Coder", sub: "GPT-5.4 mini", opacity: k(1), busy: true });
+    g += `<g opacity="${k(1)}">` + terminal(692, Y) + levelChip(500, Y - 96, Math.floor(t * 0.8) % 2 ? "high" : "low", 1) + `</g>`;
+    // decision point 2: at submission (v1 to v4)
+    g += `<g opacity="${k(2)}">` + arrowLine(805, Y, 878, Y) + text(841, Y - 12, "submits", { size: 14, weight: 600, anchor: "middle" }) +
+         `<rect x="885" y="262" width="370" height="420" rx="26" fill="${C.sandTint}"/>` + badge(920, 304, "2") +
+         text(946, 312, "At submission", { size: 24, weight: 600 }) +
+         text(910, 346, "v1 to v4: accept, send back, or judge?", { size: 16, fill: C.muted }) +
+         `<line x1="912" y1="395" x2="912" y2="625" stroke="${C.ink}" stroke-width="1.4" stroke-dasharray="5 6"/>`;
+    ["Submit directly", "Send back once", "A decision model judges", "A critic reviews"].forEach((s, i) => {
+      const y = 420 + i * 58;
+      g += text(932, y, s, { size: 16, weight: 600 }) + arrowLine(922, y + 16, 1226, y + 16, { color: C.muted, w: 1.4 });
+    });
+    g += `</g>`;
+    g += `<g opacity="${k(3)}">` + arrowLine(1258, Y, 1330, Y, { dashed: true }) +
+         `<rect x="1284" y="262" width="280" height="420" rx="22" fill="${C.lilacTint}" opacity="0.9"/>` + `</g>`;
+    g += character("evaluator", 1424, Y - 20, t, { label: "Evaluator", sub: "hidden tests, afterwards", opacity: k(3) });
+    g += `<g opacity="${ramp(u, 3.6, 4.4)}">` + text(800, 750, "Same agent, prompts, tools and budget throughout. Each experiment changes one decision point.",
+                                                     { size: 20, anchor: "middle" }) + `</g>`;
+    return g;
   },
   shared(u, t) {
-    let g = header(u, null, "Shared setup", "Every version starts from the same agent, prompts, tools and budget.");
+    let g = header(u, null, "At submission: what happens when the agent says it is done?",
+                   "v1 to v4. The agent codes at fixed medium thinking; every version resumes from the same saved state.");
     g += backdrop(t, "shared", false);
     const pos = along(u, [[0.3, ...P.issue], [1.6, ...at("coder")], [4.2, ...at("coder")], [5.6, P.flag, PY]]);
     g += people(t, { coderBusy: u > 1.6 && u < 4.2, coderActive: u > 1.6 && u < 4.2 });
@@ -366,52 +433,189 @@ const SCENE_DRAW = {
     g += `<g opacity="${ramp(u, 14, 14.4)}">` + text(P.coder[0] + 70, 640, "back to the agent for another try", { size: 15, fill: C.muted }) + `</g>`;
     return g + legend(t, choosing, judging, false);
   },
-  more(u, t) {
-    let g = header(u, null, "Also tested, briefly", "Details and data are in the blog post and the repository.");
-    
-    const rows = [
-      ["A published critic that runs its own probes", "+0.025 on fresh tasks, not significant", C.lilac],
-      ["Restarting from scratch instead of sending back", "did not beat sending back once", C.sand],
-      ["A stronger GPT-5.4 model as reviewer or as coder", "tied sending back once on development tasks", C.sage],
-      ["Decision model versus GPT-5.4 mini on the same narrow judgment", "4 to 12 times faster per call, measured. Equal quality was not established.", C.sky],
+  coding(u, t) {
+    let g = header(u, null, "During coding: a router picks the thinking level before each model call",
+                   "v5. Same agent, prompts, tools and limits; only the thinking level of each coding-model call changes.");
+    // phases and laps (illustrative): each lap is decide -> code -> run a command -> back to the router
+    const phases = [
+      { id: "fixed", tab: 0, from: 0, to: 6.4, laps: [
+        { s: 0.6, L: 2.8, level: "medium", out: "ok" }, { s: 3.4, L: 2.8, level: "medium", out: "error" }] },
+      { id: "rule", tab: 1, from: 6.4, to: 13.4, laps: [
+        { s: 6.6, L: 3.3, level: "high", say: ["Last command failed", "→ high"], out: "ok" },
+        { s: 9.9, L: 3.3, level: "low", say: ["No failure, no Python run", "→ low"], out: "ok" }] },
+      { id: "model", tab: 2, from: 13.4, to: 20.3, laps: [
+        { s: 13.6, L: 3.3, level: "high", say: ["Does the next step need", "careful reasoning?"], p: 0.82, out: "ok" },
+        { s: 16.9, L: 3.3, level: "low", say: ["Does the next step need", "careful reasoning?"], p: 0.31, out: "ok" }] },
     ];
-    rows.forEach(([a, b, col], i) => {
-      const k = ramp(u, 0.8 + i * 1.6, 1.6 + i * 1.6), y = 270 + i * 120;
-      g += `<g opacity="${k}" transform="translate(${(1 - k) * 18} 0)"><circle cx="190" cy="${y - 8}" r="18" fill="${col}" stroke="${C.ink}" stroke-width="1.6"/>` +
-           text(232, y, a, { size: 26, weight: 600 }) + text(232, y + 36, b, { size: 21, fill: C.muted }) + `</g>`;
+    const ph = phases.find(p => u < p.to) || phases[2];
+    const vis = p => ramp(u, p.from, p.from + 0.4) * (1 - ramp(u, p.to - 0.3, p.to));
+    // variant tabs and their one-line rules
+    const tabs = ["Fixed thinking", "Rule switch", "Jev or OpenAI Decisions switch"];
+    const desc = ["The same level on every call; one arm each for low, medium and high.",
+                  "High on the first call and after a failed command or a Python run; low otherwise.",
+                  "Jev or OpenAI Decisions answers one question; high if P(yes) ≥ 0.5, low otherwise."];
+    let tx = 300;
+    tabs.forEach((s, i) => {
+      const w = s.length * 9.6 + 40, on = ph.tab === i && u < 20.3;
+      g += `<g opacity="${ramp(u, 0.2, 0.6)}"><rect x="${tx}" y="206" width="${w}" height="38" rx="19" fill="${on ? C.ink : "#fff"}" stroke="${C.ink}" stroke-width="1.4"/>` +
+           text(tx + w / 2, 231, s, { size: 17, weight: 600, anchor: "middle", fill: on ? "#fff" : C.ink }) + `</g>`;
+      tx += w + 14;
     });
+    phases.forEach((p, i) => { g += `<g opacity="${vis(p)}">` + text(300, 284, desc[i], { size: 18, fill: C.muted }) + `</g>`; });
+    // the loop
+    const LY = 520, R = [390, LY], Cd = [700, LY], T = [990, LY], O = [1185, LY];
+    g += arrowLine(R[0] + 74, LY, Cd[0] - 52, LY) + arrowLine(Cd[0] + 52, LY, T[0] - 104, LY) +
+         `<path d="M ${T[0]} ${LY + 30} L ${T[0]} ${LY + 132} Q ${T[0]} ${LY + 150} ${T[0] - 18} ${LY + 150} L ${R[0] - 112} ${LY + 150} Q ${R[0] - 130} ${LY + 150} ${R[0] - 130} ${LY + 132} L ${R[0] - 130} ${LY + 18} Q ${R[0] - 130} ${LY} ${R[0] - 112} ${LY}" fill="none" stroke="${C.ink}" stroke-width="1.6"/>` +
+         arrowLine(R[0] - 112, LY, R[0] - 80, LY) + text((R[0] + T[0]) / 2, LY + 176, "next step", { size: 15, fill: C.muted, anchor: "middle" });
+    g += terminal(...T);
+    g += tray(...O) + arrowLine(T[0] + 104, LY, O[0] - 46, LY, { dashed: true, color: C.muted }) + text(O[0] - 2, LY + 64, "Submitted", { size: 15, weight: 600, anchor: "middle" });
+    g += `<rect x="1284" y="330" width="280" height="390" rx="22" fill="${C.lilacTint}"/>` +
+         character("evaluator", 1424, LY - 10, t, { label: "Evaluator", sub: "hidden tests, afterwards", active: u > 21 });
+    // the router: one of three variants
+    g += `<g opacity="${vis(phases[0])}">` + dialLMH(R[0], LY, "M") + text(R[0], LY + 74, "Fixed level", { size: 17, weight: 600, anchor: "middle" }) +
+         text(R[0], LY + 95, "one arm per level", { size: 14, fill: C.muted, anchor: "middle" }) + `</g>`;
+    const lap = ph.laps.find(l => u >= l.s && u < l.s + l.L);
+    const deciding = lap && u < lap.s + 0.3 * lap.L;
+    g += character("rule", ...R, t, { label: "Rule", sub: "written in advance", opacity: vis(phases[1]), active: deciding && ph.id === "rule" });
+    g += character("model", ...R, t, { label: "Decision model", sub: "Jev or OpenAI Decisions", opacity: vis(phases[2]),
+                                      active: deciding && ph.id === "model", mood: deciding && ph.id === "model" ? "think" : undefined });
+    const busy = lap && u > lap.s + 0.4 * lap.L && u < lap.s + 0.68 * lap.L;
+    g += character("coder", ...Cd, t, { label: "Coder", sub: "GPT-5.4 mini", busy, active: busy });
+    // per-lap motion: the router's bubble, the level ticket travelling to the coder, the thinking bar, the command output
+    for (const p of phases) for (const l of p.laps) {
+      const a = f => l.s + f * l.L;
+      if (u < l.s - 0.2 || u > a(1.25)) continue;
+      if (l.say) {
+        const sayOp = ramp(u, a(0.02), a(0.06)) * (1 - ramp(u, a(l.p ? 0.16 : 0.26), a(l.p ? 0.19 : 0.3)));
+        g += bubble(R[0], LY - 66, l.say, { size: 16, opacity: sayOp });
+      }
+      if (l.p !== undefined) {
+        const gOp = ramp(u, a(0.17), a(0.2)) * (1 - ramp(u, a(0.36), a(0.4)));
+        g += gauge(R[0], LY - 112, lerp(0.5, l.p, ramp(u, a(0.19), a(0.27))), gOp) +
+             `<g opacity="${gOp}">` + text(R[0] + 58, LY - 104, `P(yes) = ${l.p.toFixed(2)}`, { size: 15, weight: 600 }) + `</g>`;
+      }
+      const tk = along(u, [[a(0.24), R[0] + 96, LY - 40], [a(0.3), R[0] + 96, LY - 40], [a(0.4), Cd[0], LY - 96]]);
+      const tkOp = ramp(u, a(0.22), a(0.26)) * (1 - ramp(u, a(0.9), a(0.96)));
+      g += levelChip(tk.x, tk.y, l.level, tkOp);
+      const frac = { low: 0.3, medium: 0.62, high: 1 }[l.level];
+      const barOp = ramp(u, a(0.38), a(0.42)) * (1 - ramp(u, a(0.9), a(0.96)));
+      g += `<g opacity="${barOp}"><rect x="${Cd[0] - 60}" y="${LY - 70}" width="120" height="7" rx="3.5" fill="${C.faint}"/>` +
+           `<rect x="${Cd[0] - 60}" y="${LY - 70}" width="${120 * frac * ramp(u, a(0.42), a(0.66))}" height="7" rx="3.5" fill="${C.ink}"/></g>`;
+      const travel = (u > a(0.3) && u < a(0.4)) || (u > a(0.68) && u < a(0.76)) || (u > a(0.88) && u < a(1));
+      const d = along(u, [[a(0.3), R[0], LY], [a(0.4), Cd[0], LY], [a(0.68), Cd[0], LY], [a(0.76), T[0], LY], [a(0.88), T[0], LY],
+                          [a(0.92), T[0], LY + 150], [a(0.97), R[0] - 130, LY + 150], [a(0.99), R[0] - 130, LY], [a(1), R[0] - 62, LY]]);
+      if (travel) g += `<circle cx="${d.x}" cy="${d.y}" r="9" fill="${C.ink}"/>`;
+      const outOp = ramp(u, a(0.78), a(0.82)) * (1 - ramp(u, a(1.2), a(1.25)));
+      g += slip(T[0], LY - 62, l.out, outOp);
+    }
+    if (u > 6.2 && u < 7.7) g += slip(T[0], LY - 62, "error", ramp(u, 6.2, 6.4) * (1 - ramp(u, 7.4, 7.7)));
+    // the end: the agent submits; a hidden-test grade comes afterwards
+    if (u > 20.3) {
+      const e = along(u, [[20.4, ...T], [21.0, ...O], [21.7, 1424, LY - 10]]);
+      g += `<circle cx="${e.x}" cy="${e.y}" r="9" fill="${C.ink}" opacity="${1 - ramp(u, 21.5, 21.8)}"/>`;
+    }
+    g += `<g opacity="${ramp(u, 1, 1.6)}">` + text(800, 790, "Six arms: fixed low, medium and high, and three low/high switches. Every arm runs whole tasks, issue to final patch.",
+                                                 { size: 17, fill: C.muted, anchor: "middle" }) + `</g>`;
     return g;
   },
-  found(u, t) {
-    let g = header(u, null, "What we found", "Held-out: two sets of 20 tasks, 2 repeats each. Tasks are the unit of analysis.");
-    
+  codingres(u, t) {
+    let g = header(u, "RESULTS", "During coding: fixed medium was the best setting tested",
+                   "80 held-out tasks, one run each, frozen before running. Solve rate, API cost and runtime per run.", MEASURED);
+    // values from figures/fig_v5_effort.csv (held-out), formatted as on the poster
     const rows = [
-      ["Sending it back once was the one gain that replicated.", "+0.075 resolve rate on each held-out set, each alone not significant.", "Pooled, post hoc: +0.075 (95% CI +0.025 to +0.150), at about 2.2 times the cost."],
-      ["Judging the evidence gave no reliable improvement.", "With no check, a rule-picked check or a model-picked check: estimates from 0 to +0.05.", "Every interval includes zero."],
-      ["Model-picked checks were no better than rule-picked ones.", "Difference +0.025 or -0.025 depending on the decision model, p = 1.0.", ""],
-      ["Why: evidence and repair, not the decision.", "Checks exposed only 2 of 14 wrong first submissions,", "and returned patches were rarely fixed."],
+      { name: "Low", grp: 0, s: 0.600, sv: "0.600", c: 0.0367, cv: "$0.037", w: 41.1, wv: "41 s" },
+      { name: "Medium", grp: 0, s: 0.7375, sv: "0.738", c: 0.0737, cv: "$0.074", w: 69.9, wv: "70 s", best: true },
+      { name: "High", grp: 0, s: 0.725, sv: "0.725", c: 0.1127, cv: "$0.113", w: 102.2, wv: "102 s" },
+      { name: "Rule", grp: 1, s: 0.6625, sv: "0.662", c: 0.0740, cv: "$0.074", w: 62.4, wv: "62 s", hi: "high on 50% of calls" },
+      { name: "Jev", grp: 1, s: 0.6875, sv: "0.688", c: 0.1243, cv: "$0.124", w: 104.0, wv: "104 s", hi: "high on 87% of calls" },
+      { name: "OpenAI Decisions", grp: 1, s: 0.6375, sv: "0.637", c: 0.0707, cv: "$0.071", w: 60.8, wv: "61 s", hi: "high on 44% of calls" },
     ];
-    rows.forEach(([a, b, c], i) => {
-      const k = ramp(u, 0.8 + i * 2.4, 1.6 + i * 2.4), y = 240 + i * 132;
-      g += `<g opacity="${k}">` + text(150, y, a, { size: 27, weight: 600 }) + text(150, y + 36, b, { size: 20, fill: C.muted }) +
-           (c ? text(150, y + 64, c, { size: 20, fill: C.muted }) : "") + `</g>`;
-      g += `<circle cx="120" cy="${y - 9}" r="7" fill="${i === 0 ? C.green : C.ink}" opacity="${k}"/>`;
+    const S = v => 470 + (v - 0.55) / 0.25 * 300, ys = [322, 382, 442, 562, 622, 682];
+    g += `<g opacity="${ramp(u, 0.2, 0.8)}">` + text(470, 238, "Solve rate", { size: 21, weight: 600 }) + text(930, 238, "Cost per run", { size: 21, weight: 600 }) +
+         text(1250, 238, "Runtime per run", { size: 21, weight: 600 }) +
+         text(100, 284, "FIXED THINKING", { size: 13, weight: 600, fill: C.muted, spacing: 2 }) +
+         text(100, 524, "SWITCH LOW OR HIGH, DECIDED BY", { size: 13, weight: 600, fill: C.muted, spacing: 2 }) +
+         `<line x1="60" y1="482" x2="1540" y2="482" stroke="${C.faint}" stroke-width="1.4"/>`;
+    [0.6, 0.7, 0.8].forEach(v => { g += `<line x1="${S(v)}" y1="298" x2="${S(v)}" y2="708" stroke="${C.faint}" stroke-width="1.4"/>` + text(S(v), 736, v.toFixed(1), { size: 18, anchor: "middle" }); });
+    g += `<line x1="930" y1="298" x2="930" y2="708" stroke="${C.ink}" stroke-width="1.6"/><line x1="1250" y1="298" x2="1250" y2="708" stroke="${C.ink}" stroke-width="1.6"/></g>`;
+    g += `<rect x="60" y="${ys[1] - 30}" width="1480" height="60" rx="14" fill="${C.sageTint}" opacity="${ramp(u, 8.4, 9)}"/>`;
+    rows.forEach((r, i) => {
+      const y = ys[i], fill = r.best ? C.green : (r.grp ? C.sky : C.sage), wt = r.best && u > 8.4 ? 700 : 400;
+      g += `<g opacity="${ramp(u, 0.3 + i * 0.15, 0.9 + i * 0.15)}">` + text(420, y + (r.hi ? 2 : 8), r.name, { size: 24, weight: r.best ? 700 : 600, anchor: "end" }) +
+           (r.hi ? text(420, y + 24, r.hi, { size: 14, fill: C.muted, anchor: "end" }) : "") + `</g>`;
+      const ks = ramp(u, 1.4 + i * 0.3, 2.4 + i * 0.3);
+      g += `<g opacity="${ks}"><circle cx="${lerp(S(0.55), S(r.s), ks)}" cy="${y}" r="11" fill="${fill}" stroke="${C.ink}" stroke-width="2"/>` +
+           text(790, y + 7, r.sv, { size: 20, weight: wt }) + `</g>`;
+      const kc = ramp(u, 3.8 + i * 0.3, 4.8 + i * 0.3), lc = r.c / 0.1243 * 220;
+      g += `<rect x="930" y="${y - 15}" width="${lc * kc}" height="30" rx="5" fill="${fill}" stroke="${C.ink}" stroke-width="1.6" opacity="${kc > 0 ? 1 : 0}"/>` +
+           `<g opacity="${ramp(u, 4.6 + i * 0.3, 5 + i * 0.3)}">` + text(930 + lc + 10, y + 7, r.cv, { size: 19, weight: wt }) + `</g>`;
+      const kw = ramp(u, 6.0 + i * 0.3, 7.0 + i * 0.3), lw = r.w / 104 * 200;
+      g += `<rect x="1250" y="${y - 15}" width="${lw * kw}" height="30" rx="5" fill="${fill}" stroke="${C.ink}" stroke-width="1.6" opacity="${kw > 0 ? 1 : 0}"/>` +
+           `<g opacity="${ramp(u, 6.8 + i * 0.3, 7.2 + i * 0.3)}">` + text(1250 + lw + 10, y + 7, r.wv, { size: 19, weight: wt }) + `</g>`;
     });
+    g += `<g opacity="${ramp(u, 9.2, 9.8)}">` + text(800, 792, "Fixed medium matched fixed high (0.738 vs 0.725) at 0.65× the cost and 0.68× the runtime. No tested switch beat it.",
+                                                     { size: 20, weight: 600, anchor: "middle" }) + `</g>`;
+    g += `<g opacity="${ramp(u, 10.8, 11.4)}">` + text(800, 826, "Dev screen (55 tasks, used only to choose): the rule switch had matched high. Held-out did not confirm it.",
+                                                       { size: 18, fill: C.muted, anchor: "middle" }) + `</g>`;
     return g;
   },
-  limits(u, t) {
-    let g = header(u, null, "Limitations", "");
-    
-    const rows = ["20 tasks per evaluation set: only large effects are detectable.",
-                  "One agent and one model family (GPT-5.4).",
-                  "The pooled estimate was chosen after seeing both sets.",
-                  "Hidden tests accept some incorrect patches.",
-                  "This walkthrough is a diagram. Motion and timing are illustrative."];
-    rows.forEach((s, i) => {
-      const k = ramp(u, 0.6 + i * 0.9, 1.3 + i * 0.9), y = 250 + i * 76;
-      g += `<g opacity="${k}"><circle cx="120" cy="${y - 9}" r="6" fill="${C.ink}"/>` + text(150, y, s, { size: 26 }) + `</g>`;
+  subres(u, t) {
+    let g = header(u, "RESULTS", "At submission: only sending it back once helped consistently",
+                   "Change in resolve rate vs submitting directly, with 95% task-bootstrap intervals. 20 held-out tasks × 2 repeats per set.", MEASURED);
+    // values from figures/fig_v1_results.csv, fig_v2_results.csv and fig_r_replication.csv (as on the poster)
+    const X = v => 800 + v / 0.35 * 700;
+    const groups = [
+      { name: ["Send back once"], fill: C.green, pts: [["first set", 0.075, 0, 0.15, "o"], ["fresh set", 0.075, 0, 0.2, "s"], ["pooled, post hoc", 0.075, 0.025, 0.15, "d"]] },
+      { name: ["Model judges"], fill: C.sky, pts: [["Jev", 0.05, 0, 0.125, "o"], ["OpenAI", 0.025, 0, 0.075, "s"]] },
+      { name: ["Rule picks check,", "model judges"], fill: C.sky, pts: [["Jev", 0, 0, 0, "o"], ["OpenAI", 0.025, 0, 0.075, "s"]] },
+      { name: ["Model picks check,", "model judges"], fill: C.sky, pts: [["Jev", 0.025, 0, 0.075, "o"], ["OpenAI", 0, 0, 0, "s"]] },
+      { name: ["Published critic"], fill: C.lilac, pts: [["fresh set", 0.025, 0, 0.075, "o"]] },
+    ];
+    g += `<g opacity="${ramp(u, 0.2, 0.8)}">`;
+    [-0.1, 0, 0.1, 0.2].forEach(v => {
+      g += `<line x1="${X(v)}" y1="226" x2="${X(v)}" y2="712" stroke="${v === 0 ? C.ink : C.faint}" stroke-width="${v === 0 ? 1.8 : 1.4}"${v === 0 ? ' stroke-dasharray="7 6"' : ""}/>` +
+           text(X(v), 742, v === 0 ? "0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1), { size: 20, anchor: "middle" });
     });
-    g += `<g opacity="${ramp(u, 5.6, 6.4)}">` + text(150, 680, "Full results, code and data: the blog post and the repository.", { size: 21, fill: C.muted }) + `</g>`;
+    g += text(X(0.075), 776, "Change in resolve rate vs submitting directly", { size: 18, weight: 600, anchor: "middle" }) + `</g>`;
+    let y = 250;
+    groups.forEach((gr, gi) => {
+      const k = ramp(u, 0.6 + gi * 1.0, 1.4 + gi * 1.0), ys = gr.pts.map((_, i) => y + i * 35), mid = (ys[0] + ys[ys.length - 1]) / 2;
+      g += `<g opacity="${k}">` + gr.name.map((s, j) => text(560, mid + 8 + (j - (gr.name.length - 1) / 2) * 26, s, { size: 22, weight: 600, anchor: "end" })).join("");
+      gr.pts.forEach(([tag, d, lo, hi, sh], i) => {
+        const yy = ys[i], r = sh === "d" ? 13 : 10, x = X(d);
+        g += `<line x1="${lerp(x, X(lo), k)}" y1="${yy}" x2="${lerp(x, X(hi), k)}" y2="${yy}" stroke="${C.ink}" stroke-width="${sh === "d" ? 3 : 2.4}"/>`;
+        g += sh === "o" ? `<circle cx="${x}" cy="${yy}" r="${r}" fill="${gr.fill}" stroke="${C.ink}" stroke-width="2"/>`
+           : sh === "s" ? `<rect x="${x - r}" y="${yy - r}" width="${2 * r}" height="${2 * r}" fill="${gr.fill}" stroke="${C.ink}" stroke-width="2"/>`
+           : `<polygon points="${x},${yy - r - 3} ${x + r + 3},${yy} ${x},${yy + r + 3} ${x - r - 3},${yy}" fill="${gr.fill}" stroke="${C.ink}" stroke-width="2"/>`;
+        g += text(Math.max(X(hi), x) + 18, yy + 5, tag, { size: 15, fill: C.muted });
+      });
+      g += `</g>`;
+      y = ys[ys.length - 1] + 35 + 32;
+      if (gi < groups.length - 1) g += `<line x1="80" y1="${y - 32}" x2="1460" y2="${y - 32}" stroke="${C.faint}" stroke-width="1.2" opacity="${k}"/>`;
+    });
+    g += `<g opacity="${ramp(u, 6.6, 7.2)}">` + text(800, 822, "Sending back once: +0.075 on each held-out set; pooled, post hoc, +0.075 [+0.025, +0.150], at about 2.2× the cost.",
+                                                     { size: 19, weight: 600, anchor: "middle" }) + `</g>`;
+    g += `<g opacity="${ramp(u, 8, 8.6)}">` + text(800, 852, "Every judged version's interval includes zero. Checks exposed only 2 of 14 wrong first submissions.",
+                                                 { size: 18, fill: C.muted, anchor: "middle" }) + `</g>`;
+    return g;
+  },
+  takeaways(u, t) {
+    let g = header(u, "SUMMARY", "Takeaways", "Scoped to what was tested: one agent, one model family, SWE-bench Verified.", MEASURED);
+    const rows = [
+      ["During coding, none of the tested low/high switches beat fixed medium thinking.", "Fixed medium matched fixed high at 0.65× the cost, on 80 held-out tasks."],
+      ["At submission, sending the work back once was the one gain that replicated.", "+0.075 on each held-out set, at about 2.2× the cost."],
+      ["Judging readiness gave no reliable gain, with Jev, OpenAI Decisions or a reproduced critic.", "Checks exposed only 2 of 14 wrong first submissions."],
+      ["Decision calls were fast and cheap, but no decision-model policy beat a simple fixed one.", "In these tests: 0.05 to 0.14 s per call. This does not show they can never help."],
+    ];
+    rows.forEach(([a, b], i) => {
+      const k = ramp(u, 0.6 + i * 1.8, 1.3 + i * 1.8), y = 250 + i * 104;
+      g += `<g opacity="${k}" transform="translate(${(1 - k) * 16} 0)"><circle cx="120" cy="${y - 9}" r="7" fill="${i < 2 ? C.green : C.ink}"/>` +
+           text(150, y, a, { size: 26, weight: 600 }) + text(150, y + 36, b, { size: 21, fill: C.muted }) + `</g>`;
+    });
+    g += `<g opacity="${ramp(u, 8.2, 8.8)}">` + text(150, 690, "Limits: 20 tasks per submission set; 80 tasks with one run each during coding; one switch threshold;",
+                                                   { size: 19, fill: C.muted }) +
+         text(150, 718, "hidden tests accept some incorrect patches. Architecture scenes are diagrams; motion is illustrative.", { size: 19, fill: C.muted }) + `</g>`;
+    g += `<g opacity="${ramp(u, 9.6, 10.2)}">` + text(150, 790, "Code, data and full results: github.com/FelixYifeiWang/cs2680-final-project", { size: 22, weight: 600 }) + `</g>`;
     return g;
   },
 };
@@ -426,9 +630,9 @@ function sceneAt(t) {
 function draw(t) {
   t = clamp(t, 0, TOTAL - 1e-3);
   const s = sceneAt(t);
-  const u = t - s.start;
+  const u = t - s.start, un = u * (s.nat || s.dur) / s.dur;            // un: the scene's own (natural) clock
   const fadeIn = ramp(u, 0, 0.35), fadeOut = 1 - ramp(u, s.dur - 0.35, s.dur);
-  svg.innerHTML = `<rect width="1600" height="900" fill="${C.paper}"/><g opacity="${Math.min(fadeIn, fadeOut)}">${SCENE_DRAW[s.id](u, t)}</g>`;
+  svg.innerHTML = `<rect width="1600" height="900" fill="${C.paper}"/><g opacity="${Math.min(fadeIn, fadeOut)}">${SCENE_DRAW[s.id](un, t)}</g>`;
   document.querySelector("#progress div").style.width = (100 * t / TOTAL).toFixed(2) + "%";
   document.querySelectorAll("#chips button").forEach((b, i) => b.classList.toggle("on", SCENES[i] === s));
 }
