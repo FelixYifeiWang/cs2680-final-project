@@ -214,5 +214,5 @@ Every figure labels its axes and units and uses marker shapes, not only color, s
 - **Task data.** It comes from SWE-bench Verified.
 - **License.** Code and data in this repository are released under the MIT License (see `LICENSE`). The reproduced
   prompt text keeps its CC BY 4.0 terms.
-- **AI use.** This project was built with Claude Code: planning, code, runs, analysis and drafts. The research
-  question, design approval, review and interpretation are the author's.
+- **AI use.** I defined the research direction, guided experiment choices, reviewed and challenged the findings, and
+  directed their presentation. Claude Code assisted with literature research, implementation, and experiments.

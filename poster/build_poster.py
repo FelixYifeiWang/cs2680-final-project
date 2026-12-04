@@ -365,7 +365,7 @@ judged version's interval includes zero.</p></div>
 </div>
 </section>
 <footer><span>Code, data and full results: {REPO_SHOWN}</span>
-<span>Built with Claude Code; AI-use details are in the repository README.</span></footer>
+<span>AI assistance is documented in the repository README.</span></footer>
 </body></html>"""
     (ROOT / "poster/poster.html").write_text(html)
     (ROOT / "poster/font-sizes.json").write_text(json.dumps({"page_in": [PAGE_W, PAGE_H], "points": PT,
