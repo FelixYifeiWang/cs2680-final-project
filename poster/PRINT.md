@@ -35,4 +35,4 @@
 sending it back once helped consistently") prints its labels at 26 to 30 pt for this.
 
 The design sizes are recorded in `poster/font-sizes.json`. Rebuild with
-`uv run python poster/build_poster.py && bash poster/render.sh`.
+`uv run --group figures python poster/build_poster.py && bash poster/render.sh`.

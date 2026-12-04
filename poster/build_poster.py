@@ -1,7 +1,7 @@
 """Build poster/poster.html, the print version: 36 x 24 in, landscape (the staff announcement specifies 24 x 36 in;
 orientation was left open). Render it with poster/render.sh.
 
-    uv run python poster/build_poster.py && bash poster/render.sh
+    uv run --group figures python poster/build_poster.py && bash poster/render.sh
 
 Laid out at its actual print size, not shrunk from a larger design. Every SVG is drawn at 100 units per inch and placed
 at an explicit width in inches, so font sizes are given in printed points (pt) and stay exact. The visuals are drawn from

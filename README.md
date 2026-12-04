@@ -68,7 +68,7 @@ uv run python analysis/speed_judges.py --mode heldout --taus FREEZE4.json --item
 uv run python analysis/speed_rates.py
 uv run python analysis/speed_e2e.py
 bash figures/build_all.sh
-uv run python poster/build_poster.py && bash poster/render.sh     # needs Chrome
+uv run --group figures python poster/build_poster.py && bash poster/render.sh     # needs Chrome
 node demo/export_video.mjs                                        # optional: re-export the walkthrough video
 ```
 
@@ -212,5 +212,7 @@ Every figure labels its axes and units and uses marker shapes, not only color, s
   Zhang et al., "Rethinking Verification in Agent Harnesses", arXiv:2610.34577 (CC BY 4.0). The attribution is in
   `gate/decide.py` and `gate/review.py`.
 - **Task data.** It comes from SWE-bench Verified.
+- **License.** Code and data in this repository are released under the MIT License (see `LICENSE`). The reproduced
+  prompt text keeps its CC BY 4.0 terms.
 - **AI use.** This project was built with Claude Code: planning, code, runs, analysis and drafts. The research
   question, design approval, review and interpretation are the author's.
