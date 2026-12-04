@@ -6,6 +6,7 @@
  "points": {
   "title": 48,
   "subtitle": 20,
+  "chip": 18,
   "h2": 26,
   "h3": 16,
   "body": 20,
@@ -16,17 +17,24 @@
   "eff_tick": 28,
   "eff_axis": 26,
   "eff_tag": 20,
-  "spd_tick": 22,
-  "spd_axis": 22,
-  "spd_label": 20,
-  "arch_lane": 24,
+  "v5_head": 22,
+  "v5_row": 26,
+  "v5_value": 22,
+  "v5_tick": 24,
+  "v5_group": 16,
+  "v5_note": 16,
+  "arch_panel": 26,
+  "arch_sub": 18,
+  "arch_lane": 22,
   "arch_main": 22,
+  "arch_card": 20,
+  "arch_detail": 17,
   "arch_chip": 18,
   "arch_note": 16
  },
  "figure_widths_in": {
-  "architecture": 25.4,
+  "architecture": 34.3,
   "effects": 12.0,
-  "speed": 10.4
+  "v5": 12.9
  }
 }

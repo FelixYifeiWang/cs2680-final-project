@@ -199,7 +199,8 @@ before any run, using only instance id, repository and difficulty. Gold patches 
 | v5 offline screen (failure routing, stalls, long outputs) | saved first-submission states of the 110 v1 to v4 runs (v5 trajectories when their phases are named) | `analysis/v5_decision_points.py` | — |
 | v5 held-out (L, M, H, RS, JS, OS) | `results/raw/v5-fresh/ledger.jsonl`, `results/eval/v5-fresh/verdicts.jsonl` | `analysis/v5_effort.py` → `results/analysis/v5-fresh/` | — |
 | API spend | every `results/raw/*/ledger.jsonl` | `gate.run2.total_spend` (v1 to v4); `gate.during.v5_spent` (v5) | — |
-| Poster visuals | `figures/fig_v1_results.csv`, `fig_v2_results.csv`, `fig_r_replication.csv`, `fig_v4_speed.csv` | `poster/build_poster.py` | `poster/poster.pdf` |
+| v5 figure values (per arm: held-out solve rate, cost, runtime; dev solve rate; paired difference from fixed medium) | v5-fresh and v5-dev ledgers and verdicts | `figures/fig_v5_effort.py` | `figures/fig_v5_effort.*` |
+| Poster visuals | `figures/fig_v1_results.csv`, `fig_v2_results.csv`, `fig_r_replication.csv`, `fig_v5_effort.csv` | `poster/build_poster.py` | `poster/poster.pdf` |
 
 Every figure labels its axes and units and uses marker shapes, not only color, so it stays legible in grayscale.
 
@@ -226,8 +227,9 @@ Every figure labels its axes and units and uses marker shapes, not only color, s
     version.
   - It is a diagram, not a recording of a run.
   - `demo/walkthrough.mp4` is the same animation exported frame by frame (`node demo/export_video.mjs`).
-- **Poster.** `poster/poster.pdf` is the 36 × 24 in print poster. Print settings and measured font sizes are in
-  `poster/PRINT.md`.
+- **Poster.** `poster/poster.pdf` is the 36 × 24 in print poster: one coding agent with two decision points (during
+  coding and at submission), then the key result of each. Print settings and font sizes are in `poster/PRINT.md`;
+  earlier versions are in `poster/backup-*/`.
 
 ## Credits and AI use
 
