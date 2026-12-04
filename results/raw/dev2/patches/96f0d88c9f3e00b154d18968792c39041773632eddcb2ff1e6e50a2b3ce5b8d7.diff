@@ -1,0 +1,65 @@
+diff --git a/sympy/codegen/ast.py b/sympy/codegen/ast.py
+index a02714b174..aa0622865c 100644
+--- a/sympy/codegen/ast.py
++++ b/sympy/codegen/ast.py
+@@ -132,6 +132,7 @@
+ 
+ from sympy.core.relational import (Ge, Gt, Le, Lt)
+ from sympy.core import Symbol, Tuple, Dummy
++from sympy.core.symbol import Str
+ from sympy.core.basic import Basic
+ from sympy.core.expr import Expr
+ from sympy.core.numbers import Float, Integer, oo
+@@ -869,6 +870,22 @@ def _construct_iterable(cls, itr):
+         return _sympify(itr)
+ 
+ 
++class _StringArg(Str):
++    __slots__ = ()
++
++    @property
++    def args(self):
++        return ()
++
++    def __hash__(self):
++        return hash((String.__name__, self.name))
++
++    def __eq__(self, other):
++        if isinstance(other, String):
++            return self.name == other.text
++        return False
++
++
+ class String(Token):
+     """ SymPy object representing a string.
+ 
+@@ -900,10 +917,29 @@ class String(Token):
+ 
+     @classmethod
+     def _construct_text(cls, text):
++        if isinstance(text, String):
++            text = text.text
++        elif isinstance(text, Str):
++            text = text.name
+         if not isinstance(text, str):
+             raise TypeError("Argument text is not a string type.")
+         return text
+ 
++    @property
++    def args(self):
++        return (_StringArg(self.text),)
++
++    def _hashable_content(self):
++        return (self.text,)
++
++    def __eq__(self, other):
++        if isinstance(other, _StringArg):
++            return self.text == other.name
++        return super().__eq__(other)
++
++    def __hash__(self):
++        return super().__hash__()
++
+     def _sympystr(self, printer, *args, **kwargs):
+         return self.text
+ 

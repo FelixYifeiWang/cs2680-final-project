@@ -1,0 +1,37 @@
+diff --git a/django/contrib/auth/base_user.py b/django/contrib/auth/base_user.py
+index 3a4a64ee19..89f209cf7d 100755
+--- a/django/contrib/auth/base_user.py
++++ b/django/contrib/auth/base_user.py
+@@ -140,6 +140,16 @@ class AbstractBaseUser(models.Model):
+             algorithm=settings.DEFAULT_HASHING_ALGORITHM,
+         ).hexdigest()
+ 
++    def get_password_reset_hash_value(self, timestamp):
++        """
++        Return the hash value used to generate password reset tokens.
++        """
++        # Truncate microseconds so that tokens are consistent even if the
++        # database doesn't support microseconds.
++        login_timestamp = '' if self.last_login is None else self.last_login.replace(microsecond=0, tzinfo=None)
++        email = getattr(self, self.get_email_field_name(), '') or ''
++        return str(self.pk) + self.password + str(login_timestamp) + str(email) + str(timestamp)
++
+     @classmethod
+     def get_email_field_name(cls):
+         try:
+diff --git a/django/contrib/auth/tokens.py b/django/contrib/auth/tokens.py
+index 93e2d71af2..b30068cf11 100755
+--- a/django/contrib/auth/tokens.py
++++ b/django/contrib/auth/tokens.py
+@@ -91,10 +91,7 @@ class PasswordResetTokenGenerator:
+         Running this data through salted_hmac() prevents password cracking
+         attempts using the reset token, provided the secret isn't compromised.
+         """
+-        # Truncate microseconds so that tokens are consistent even if the
+-        # database doesn't support microseconds.
+-        login_timestamp = '' if user.last_login is None else user.last_login.replace(microsecond=0, tzinfo=None)
+-        return str(user.pk) + user.password + str(login_timestamp) + str(timestamp)
++        return user.get_password_reset_hash_value(timestamp)
+ 
+     def _num_seconds(self, dt):
+         return int((dt - datetime(2001, 1, 1)).total_seconds())

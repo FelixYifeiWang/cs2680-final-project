@@ -1,0 +1,19 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..4f819cf3cb 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1175,6 +1175,14 @@ def get_backend():
+     --------
+     matplotlib.use
+     """
++    # Accessing rcParams['backend'] may trigger backend auto-resolution, which
++    # can have side effects (notably closing figures) if pyplot has already
++    # been imported.  When pyplot is loaded, prefer the backend name that was
++    # last set by pyplot.switch_backend().
++    if 'matplotlib.pyplot' in sys.modules:
++        import matplotlib.backends
++        if hasattr(matplotlib.backends, 'backend'):
++            return matplotlib.backends.backend
+     return rcParams['backend']
+ 
+ 

@@ -1,0 +1,58 @@
+diff --git a/sympy/codegen/ast.py b/sympy/codegen/ast.py
+index a02714b174..4538cb2839 100644
+--- a/sympy/codegen/ast.py
++++ b/sympy/codegen/ast.py
+@@ -132,6 +132,7 @@
+ 
+ from sympy.core.relational import (Ge, Gt, Le, Lt)
+ from sympy.core import Symbol, Tuple, Dummy
++from sympy.core.symbol import Str
+ from sympy.core.basic import Basic
+ from sympy.core.expr import Expr
+ from sympy.core.numbers import Float, Integer, oo
+@@ -900,10 +901,19 @@ class String(Token):
+ 
+     @classmethod
+     def _construct_text(cls, text):
++        if isinstance(text, Str):
++            text = text.name
+         if not isinstance(text, str):
+             raise TypeError("Argument text is not a string type.")
+         return text
+ 
++    @property
++    def args(self):
++        return (Str(self.text),)
++
++    def _hashable_content(self):
++        return (self.text,)
++
+     def _sympystr(self, printer, *args, **kwargs):
+         return self.text
+ 
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index 346169741a..cb307ee345 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -496,7 +496,7 @@ def atoms(self, *types):
+         if types:
+             result = {node for node in nodes if isinstance(node, types)}
+         else:
+-            result = {node for node in nodes if not node.args}
++            result = {node for node in nodes if getattr(node, 'is_Atom', False)}
+         return result
+ 
+     @property
+diff --git a/sympy/core/traversal.py b/sympy/core/traversal.py
+index caa59b38fd..7e2e22ab42 100644
+--- a/sympy/core/traversal.py
++++ b/sympy/core/traversal.py
+@@ -60,6 +60,8 @@ def _preorder_traversal(self, node, keys):
+             self._skip_flag = False
+             return
+         if isinstance(node, Basic):
++            if node.is_Atom:
++                return
+             if not keys and hasattr(node, '_argset'):
+                 # LatticeOp keeps args as a set. We should use this if we
+                 # don't care about the order, to prevent unnecessary sorting.

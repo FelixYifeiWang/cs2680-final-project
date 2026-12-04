@@ -1,0 +1,35 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 802fd3c997..85a6ac1756 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -1191,6 +1191,8 @@ class _AxesBase(martist.Artist):
+ 
+         xaxis_visible = self.xaxis.get_visible()
+         yaxis_visible = self.yaxis.get_visible()
++        xaxis_tick_position = getattr(self.xaxis, '_tick_position', 'bottom')
++        yaxis_label_position = getattr(self.yaxis, 'label_position', 'left')
+ 
+         self.xaxis.clear()
+         self.yaxis.clear()
+@@ -1309,6 +1311,21 @@ class _AxesBase(martist.Artist):
+             self.yaxis.set_visible(yaxis_visible)
+             self.patch.set_visible(patch_visible)
+ 
++        if xaxis_tick_position == 'top':
++            self.xaxis.tick_top()
++        else:
++            self.xaxis.tick_bottom()
++        if yaxis_label_position == 'right':
++            self.yaxis.tick_right()
++        else:
++            self.yaxis.tick_left()
++
++        if hasattr(self, '_subplotspec'):
++            if self.xaxis.get_label_position() == 'bottom':
++                self._label_outer_xaxis()
++            if self.yaxis.get_label_position() == 'left':
++                self._label_outer_yaxis()
++
+         self.stale = True
+ 
+     class ArtistList(MutableSequence):

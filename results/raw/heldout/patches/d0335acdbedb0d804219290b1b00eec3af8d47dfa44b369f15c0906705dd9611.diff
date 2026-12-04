@@ -1,0 +1,107 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..1b745130 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -218,19 +218,99 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+                     self.visit_module(frame)
+ 
+             current = frame.locals_type[node.name]
+-            values = set(node.infer())
++            values = self._inferred_or_annotated_values(node)
+             frame.locals_type[node.name] = list(set(current) | values)
+         except astroid.InferenceError:
+             pass
+ 
+     @staticmethod
+-    def handle_assignattr_type(node, parent):
++    def _has_useful_type_values(values):
++        """Return true if values contain class or instance nodes."""
++        return any(isinstance(value, (astroid.ClassDef, astroid.Instance)) for value in values)
++
++    @classmethod
++    def _annotation_values(cls, annotation):
++        """Return useful type values inferred from an annotation."""
++        try:
++            values = {
++                value
++                for value in annotation.infer()
++                if value is not astroid.Uninferable
++                and getattr(value, "pytype", lambda: None)() != "builtins.NoneType"
++            }
++        except astroid.InferenceError:
++            values = set()
++        if cls._has_useful_type_values(values):
++            return values
++
++        inferred_values = set()
++        for name in annotation.nodes_of_class(astroid.Name):
++            try:
++                inferred_values.update(
++                    value
++                    for value in name.infer()
++                    if value is not astroid.Uninferable
++                    and getattr(value, "pytype", lambda: None)() != "builtins.NoneType"
++                )
++            except astroid.InferenceError:
++                continue
++        if cls._has_useful_type_values(inferred_values):
++            return inferred_values
++        return values
++
++    @staticmethod
++    def _get_annotation_for_name(node):
++        """Return the annotation for a name if it has one."""
++        if not isinstance(node, (astroid.Name, astroid.AssignName)):
++            return None
++        if isinstance(node.parent, astroid.AnnAssign) and node.parent.target is node:
++            return node.parent.annotation
++        frame = node.frame()
++        if not isinstance(frame, astroid.FunctionDef):
++            return None
++
++        args = frame.args
++        annotated_args = list(getattr(args, "posonlyargs", [])) + list(args.args)
++        annotations = list(getattr(args, "posonlyargs_annotations", [])) + list(
++            args.annotations
++        )
++        for arg, annotation in zip(annotated_args, annotations):
++            if arg.name == node.name and annotation is not None:
++                return annotation
++
++        if args.vararg == node.name:
++            return args.varargannotation
++
++        for arg, annotation in zip(args.kwonlyargs, args.kwonlyargs_annotations):
++            if arg.name == node.name and annotation is not None:
++                return annotation
++
++        if args.kwarg == node.name:
++            return args.kwargannotation
++        return None
++
++    @classmethod
++    def _inferred_or_annotated_values(cls, node):
++        """Return inferred values, preferring annotations when present."""
++        annotation = cls._get_annotation_for_name(node)
++        if annotation is not None:
++            values = cls._annotation_values(annotation)
++            if cls._has_useful_type_values(values):
++                return values
++        return set(node.infer())
++
++    @classmethod
++    def handle_assignattr_type(cls, node, parent):
+         """handle an astroid.assignattr node
+ 
+         handle instance_attrs_type
+         """
+         try:
+-            values = set(node.infer())
++            if isinstance(node.parent, astroid.AnnAssign):
++                annotation = node.parent.annotation
++                values = cls._annotation_values(annotation)
++            else:
++                values = cls._inferred_or_annotated_values(node.parent.value)
+             current = set(parent.instance_attrs_type[node.attrname])
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:

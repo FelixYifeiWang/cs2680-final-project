@@ -1,0 +1,131 @@
+diff --git a/pylint/config/config_file_parser.py b/pylint/config/config_file_parser.py
+index efc085e59..1b18dc147 100644
+--- a/pylint/config/config_file_parser.py
++++ b/pylint/config/config_file_parser.py
+@@ -10,7 +10,7 @@ import configparser
+ import os
+ import sys
+ from pathlib import Path
+-from typing import TYPE_CHECKING, Dict, List, Tuple
++from typing import TYPE_CHECKING, Any, Dict, List, Tuple
+ 
+ from pylint.config.utils import _parse_rich_type_value
+ 
+@@ -22,7 +22,7 @@ else:
+ if TYPE_CHECKING:
+     from pylint.lint import PyLinter
+ 
+-PylintConfigFileData = Tuple[Dict[str, str], List[str]]
++PylintConfigFileData = Tuple[Dict[str, Any], List[str]]
+ 
+ 
+ class _RawConfParser:
+@@ -60,7 +60,9 @@ class _RawConfParser:
+         return False
+ 
+     @staticmethod
+-    def parse_toml_file(file_path: Path) -> PylintConfigFileData:
++    def parse_toml_file(
++        file_path: Path, option_dicts: dict[str, Any]
++    ) -> PylintConfigFileData:
+         """Parse and handle errors of a toml configuration file.
+ 
+         Raises ``tomllib.TOMLDecodeError``.
+@@ -72,15 +74,26 @@ class _RawConfParser:
+         except KeyError:
+             return {}, []
+ 
+-        config_content: dict[str, str] = {}
++        config_content: dict[str, Any] = {}
+         options: list[str] = []
++        csv_types = {"regexp_csv", "regexp_paths_csv"}
+         for opt, values in sections_values.items():
+             if isinstance(values, dict):
+                 for config, value in values.items():
++                    if option_dicts.get(config, {}).get("type") in csv_types:
++                        config_content[config] = (
++                            list(value) if isinstance(value, (list, tuple)) else [value]
++                        )
++                        continue
+                     value = _parse_rich_type_value(value)
+                     config_content[config] = value
+                     options += [f"--{config}", value]
+             else:
++                if option_dicts.get(opt, {}).get("type") in csv_types:
++                    config_content[opt] = (
++                        list(values) if isinstance(values, (list, tuple)) else [values]
++                    )
++                    continue
+                 values = _parse_rich_type_value(values)
+                 config_content[opt] = values
+                 options += [f"--{opt}", values]
+@@ -88,7 +101,9 @@ class _RawConfParser:
+ 
+     @staticmethod
+     def parse_config_file(
+-        file_path: Path | None, verbose: bool
++        file_path: Path | None,
++        verbose: bool,
++        option_dicts: dict[str, Any] | None = None,
+     ) -> PylintConfigFileData:
+         """Parse a config file and return str-str pairs.
+ 
+@@ -109,7 +124,7 @@ class _RawConfParser:
+             print(f"Using config file {file_path}", file=sys.stderr)
+ 
+         if file_path.suffix == ".toml":
+-            return _RawConfParser.parse_toml_file(file_path)
++            return _RawConfParser.parse_toml_file(file_path, option_dicts or {})
+         return _RawConfParser.parse_ini_file(file_path)
+ 
+ 
+@@ -123,7 +138,19 @@ class _ConfigurationFileParser:
+     def parse_config_file(self, file_path: Path | None) -> PylintConfigFileData:
+         """Parse a config file and return str-str pairs."""
+         try:
+-            return _RawConfParser.parse_config_file(file_path, self.verbose_mode)
++            config_content, config_args = _RawConfParser.parse_config_file(
++                file_path, self.verbose_mode, self.linter._option_dicts
++            )
+         except (configparser.Error, tomllib.TOMLDecodeError) as e:
+             self.linter.add_message("config-parse-error", line=0, args=str(e))
+             return {}, []
++
++        if file_path is not None and file_path.suffix == ".toml":
++            for opt, value in config_content.items():
++                if self.linter._option_dicts.get(opt, {}).get("type") in {
++                    "regexp_csv",
++                    "regexp_paths_csv",
++                }:
++                    setattr(self.linter.config, opt.replace("-", "_"), value)
++            return config_content, config_args
++        return config_content, config_args
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..808f15ccb 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -16,6 +16,7 @@ except ImportError:  # isort < 5
+ 
+ import argparse
+ import codecs
++import csv
+ import os
+ import re
+ import sys
+@@ -227,9 +228,14 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :param sep: field separator, default to the comma (',')
+ 
+     :rtype: str or unicode
+-    :return: the unquoted string (or the input string if it wasn't quoted)
++    :return: the list of stripped fields, with quoted fields preserved as a
++        single item
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    try:
++        words = next(csv.reader([string], delimiter=sep, skipinitialspace=True))
++    except StopIteration:
++        return []
++    return [word.strip() for word in words if word.strip()]
+ 
+ 
+ def _unquote(string: str) -> str:

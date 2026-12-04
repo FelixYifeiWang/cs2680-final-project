@@ -1,0 +1,14 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..57bbbf8834 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -673,6 +673,9 @@ class RcParams(MutableMapping, dict):
+         elif key == "backend" and self is globals().get("rcParams"):
+             val = dict.__getitem__(self, key)
+             if val is rcsetup._auto_backend_sentinel:
++                backend = sys.modules.get('matplotlib.backends')
++                if backend is not None and hasattr(backend, 'backend'):
++                    return backend.backend
+                 from matplotlib import pyplot as plt
+                 plt.switch_backend(rcsetup._auto_backend_sentinel)
+ 

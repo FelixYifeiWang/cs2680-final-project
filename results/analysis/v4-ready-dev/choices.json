@@ -1,0 +1,13 @@
+{
+ "tau": {
+  "ready": {
+   "jev": 0.45,
+   "oai": 0.3,
+   "llm-none": 0.75,
+   "llm-med": 0.3
+  }
+ },
+ "reference_llm": {
+  "ready": "llm-none"
+ }
+}

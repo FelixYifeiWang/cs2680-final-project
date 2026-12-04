@@ -1,0 +1,26 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..cfb61cd6e6 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1175,6 +1175,21 @@ def get_backend():
+     --------
+     matplotlib.use
+     """
++    # Accessing rcParams['backend'] may trigger backend auto-resolution, which
++    # can have side effects (notably closing figures) if pyplot has already
++    # been imported.  When pyplot is loaded, prefer the backend name that was
++    # last set by pyplot.switch_backend().
++    if 'matplotlib.pyplot' in sys.modules:
++        backends = sys.modules.get('matplotlib.backends')
++        if backends is not None and hasattr(backends, 'backend'):
++            return backends.backend
++        plt = sys.modules['matplotlib.pyplot']
++        if plt._pylab_helpers.Gcf.figs:
++            manager = next(iter(plt._pylab_helpers.Gcf.figs.values()))
++            canvas_module = manager.canvas.__class__.__module__
++            if canvas_module.startswith('matplotlib.backends.backend_'):
++                return canvas_module.removeprefix('matplotlib.backends.backend_')
++            return f'module://{canvas_module}'
+     return rcParams['backend']
+ 
+ 

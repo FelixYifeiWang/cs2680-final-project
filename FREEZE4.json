@@ -1,0 +1,48 @@
+{
+ "tau": {
+  "j1": {
+   "jev": 0.6,
+   "oai": 0.6,
+   "llm-none": 0.5,
+   "llm-med": 0.9
+  },
+  "j2": {
+   "jev": 0.25,
+   "oai": 0.6,
+   "llm-none": 0.8,
+   "llm-med": 0.5
+  },
+  "j3": {
+   "jev": 0.65,
+   "oai": 0.95,
+   "llm-none": 0.5,
+   "llm-med": 0.8
+  }
+ },
+ "reference_llm": {
+  "j1": "llm-med",
+  "j2": "llm-med",
+  "j3": "llm-med"
+ },
+ "readiness": {
+  "held_out": false,
+  "reason": "no judge reached dev AUROC >= 0.75 (best 0.691)",
+  "dev_tau": {
+   "jev": 0.45,
+   "oai": 0.3,
+   "llm-none": 0.75,
+   "llm-med": 0.3
+  }
+ },
+ "held_out": {
+  "items": "results/raw/speed-items/narrow-heldout.jsonl (built after freezing, from heldout + eval2, at most 3 commands per run)",
+  "judges": [
+   "jev",
+   "oai",
+   "llm-none",
+   "llm-med"
+  ],
+  "rounds": 2,
+  "concurrency": 4
+ }
+}

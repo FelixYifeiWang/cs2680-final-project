@@ -1,0 +1,56 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 79d7e4f46..cc3a7eecc 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -1224,6 +1224,9 @@ class PythonDomain(Domain):
+             if mod.docname == docname:
+                 del self.modules[modname]
+ 
++    def process_field_xref(self, pnode: pending_xref) -> None:
++        pnode.attributes.update(self.env.ref_context)
++
+     def merge_domaindata(self, docnames: List[str], otherdata: Dict) -> None:
+         # XXX check duplicates?
+         for fullname, obj in otherdata['objects'].items():
+@@ -1259,18 +1262,29 @@ class PythonDomain(Domain):
+                     fullname = modname + '.' + classname + '.' + name
+                     if fullname in self.objects and self.objects[fullname].objtype in objtypes:
+                         newname = fullname
+-                if not newname:
+-                    if modname and modname + '.' + name in self.objects and \
+-                       self.objects[modname + '.' + name].objtype in objtypes:
+-                        newname = modname + '.' + name
+-                    elif name in self.objects and self.objects[name].objtype in objtypes:
+-                        newname = name
+-                    else:
+-                        # "fuzzy" searching mode
+-                        searchname = '.' + name
+-                        matches = [(oname, self.objects[oname]) for oname in self.objects
+-                                   if oname.endswith(searchname) and
+-                                   self.objects[oname].objtype in objtypes]
++                if not newname and modname:
++                    # search the current module and then its parents
++                    modules = modname.split('.')
++                    for i in range(len(modules), 0, -1):
++                        candidate_modname = '.'.join(modules[:i])
++                        if classname:
++                            fullname = candidate_modname + '.' + classname + '.' + name
++                            if fullname in self.objects and \
++                               self.objects[fullname].objtype in objtypes:
++                                newname = fullname
++                                break
++                        fullname = candidate_modname + '.' + name
++                        if fullname in self.objects and self.objects[fullname].objtype in objtypes:
++                            newname = fullname
++                            break
++                if not newname and name in self.objects and self.objects[name].objtype in objtypes:
++                    newname = name
++                elif not newname:
++                    # "fuzzy" searching mode
++                    searchname = '.' + name
++                    matches = [(oname, self.objects[oname]) for oname in self.objects
++                               if oname.endswith(searchname) and
++                               self.objects[oname].objtype in objtypes]
+         else:
+             # NOTE: searching for exact match, object type is not considered
+             if name in self.objects:

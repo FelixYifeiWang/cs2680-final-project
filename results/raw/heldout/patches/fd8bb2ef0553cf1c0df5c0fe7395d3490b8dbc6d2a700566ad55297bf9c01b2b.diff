@@ -1,0 +1,34 @@
+diff --git a/xarray/core/merge.py b/xarray/core/merge.py
+index 10c7804d..c848f883 100644
+--- a/xarray/core/merge.py
++++ b/xarray/core/merge.py
+@@ -809,6 +809,11 @@ def dataset_merge_method(
+     # method due for backwards compatibility
+     # TODO: consider deprecating it?
+ 
++    from .dataarray import DataArray
++
++    if isinstance(other, DataArray):
++        other = other.to_dataset()
++
+     if isinstance(overwrite_vars, Iterable) and not isinstance(overwrite_vars, str):
+         overwrite_vars = set(overwrite_vars)
+     else:
+@@ -848,7 +853,16 @@ def dataset_update_method(
+     from .dataarray import DataArray
+     from .dataset import Dataset
+ 
+-    if not isinstance(other, Dataset):
++    if isinstance(other, DataArray):
++        # drop conflicting coordinates before converting to a Dataset so that
++        # update behaves consistently with dict inputs containing DataArrays.
++        coord_names = [
++            c for c in other.coords if c not in other.dims and c in dataset.coords
++        ]
++        if coord_names:
++            other = other.drop_vars(coord_names)
++        other = other.to_dataset()
++    elif not isinstance(other, Dataset):
+         other = dict(other)
+         for key, value in other.items():
+             if isinstance(value, DataArray):

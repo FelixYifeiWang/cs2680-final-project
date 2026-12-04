@@ -1,0 +1,46 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 802fd3c997..350b64c775 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -1191,6 +1191,8 @@ class _AxesBase(martist.Artist):
+ 
+         xaxis_visible = self.xaxis.get_visible()
+         yaxis_visible = self.yaxis.get_visible()
++        x_ticks_position = self.xaxis.get_ticks_position()
++        y_ticks_position = self.yaxis.get_ticks_position()
+ 
+         self.xaxis.clear()
+         self.yaxis.clear()
+@@ -1309,6 +1311,32 @@ class _AxesBase(martist.Artist):
+             self.yaxis.set_visible(yaxis_visible)
+             self.patch.set_visible(patch_visible)
+ 
++        # Restore the previous tick positions (bottom/left by default, but
++        # top/right for twinned axes).  Shared subplots then re-apply their
++        # outer-label visibility rules.
++        if x_ticks_position == 'top':
++            self.xaxis.tick_top()
++        else:
++            self.xaxis.tick_bottom()
++        if y_ticks_position == 'right':
++            self.yaxis.tick_right()
++        else:
++            self.yaxis.tick_left()
++        if getattr(self, "_subplotspec", None) is not None:
++            ss = self.get_subplotspec()
++            shared_x = self._shared_axes["x"].get_siblings(self)
++            shared_y = self._shared_axes["y"].get_siblings(self)
++            if any((ax.get_subplotspec().rowspan.start,
++                    ax.get_subplotspec().rowspan.stop) !=
++                   (ss.rowspan.start, ss.rowspan.stop)
++                   for ax in shared_x):
++                self._label_outer_xaxis()
++            if any((ax.get_subplotspec().colspan.start,
++                    ax.get_subplotspec().colspan.stop) !=
++                   (ss.colspan.start, ss.colspan.stop)
++                   for ax in shared_y):
++                self._label_outer_yaxis()
++
+         self.stale = True
+ 
+     class ArtistList(MutableSequence):

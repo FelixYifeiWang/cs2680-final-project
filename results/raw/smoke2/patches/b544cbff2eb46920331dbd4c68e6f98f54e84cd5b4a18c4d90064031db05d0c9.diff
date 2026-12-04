@@ -1,0 +1,116 @@
+diff --git a/django/contrib/auth/forms.py b/django/contrib/auth/forms.py
+index a0cfed0995..3934fd51e0 100644
+--- a/django/contrib/auth/forms.py
++++ b/django/contrib/auth/forms.py
+@@ -17,7 +17,6 @@ from django.utils.http import urlsafe_base64_encode
+ from django.utils.text import capfirst
+ from django.utils.translation import gettext, gettext_lazy as _
+ 
+-UserModel = get_user_model()
+ 
+ 
+ class ReadOnlyPasswordHashWidget(forms.Widget):
+@@ -190,8 +189,10 @@ class AuthenticationForm(forms.Form):
+         super().__init__(*args, **kwargs)
+ 
+         # Set the max length and label for the "username" field.
+-        self.username_field = UserModel._meta.get_field(UserModel.USERNAME_FIELD)
++        user_model = get_user_model()
++        self.username_field = user_model._meta.get_field(user_model.USERNAME_FIELD)
+         self.fields['username'].max_length = self.username_field.max_length or 254
++        self.fields['username'].widget.attrs['maxlength'] = str(self.fields['username'].max_length)
+         if self.fields['username'].label is None:
+             self.fields['username'].label = capfirst(self.username_field.verbose_name)
+ 
+@@ -267,8 +268,9 @@ class PasswordResetForm(forms.Form):
+         that prevent inactive users and users with unusable passwords from
+         resetting their password.
+         """
+-        active_users = UserModel._default_manager.filter(**{
+-            '%s__iexact' % UserModel.get_email_field_name(): email,
++        user_model = get_user_model()
++        active_users = user_model._default_manager.filter(**{
++            '%s__iexact' % user_model.get_email_field_name(): email,
+             'is_active': True,
+         })
+         return (u for u in active_users if u.has_usable_password())
+diff --git a/django/contrib/auth/views.py b/django/contrib/auth/views.py
+index 529400df28..6c5264a029 100644
+--- a/django/contrib/auth/views.py
++++ b/django/contrib/auth/views.py
+@@ -12,7 +12,7 @@ from django.contrib.auth.forms import (
+ )
+ from django.contrib.auth.tokens import default_token_generator
+ from django.contrib.sites.shortcuts import get_current_site
+-from django.core.exceptions import ValidationError
++from django.core.exceptions import DisallowedHost, ValidationError
+ from django.http import HttpResponseRedirect, QueryDict
+ from django.shortcuts import resolve_url
+ from django.urls import reverse_lazy
+@@ -27,14 +27,17 @@ from django.views.decorators.debug import sensitive_post_parameters
+ from django.views.generic.base import TemplateView
+ from django.views.generic.edit import FormView
+ 
+-UserModel = get_user_model()
+ 
+ 
+ class SuccessURLAllowedHostsMixin:
+     success_url_allowed_hosts = set()
+ 
+     def get_success_url_allowed_hosts(self):
+-        return {self.request.get_host(), *self.success_url_allowed_hosts}
++        try:
++            current_host = self.request.get_host()
++        except DisallowedHost:
++            current_host = self.request.META.get('SERVER_NAME', '')
++        return {current_host, *self.success_url_allowed_hosts}
+ 
+ 
+ class LoginView(SuccessURLAllowedHostsMixin, FormView):
+@@ -284,11 +287,12 @@ class PasswordResetConfirmView(PasswordContextMixin, FormView):
+         return self.render_to_response(self.get_context_data())
+ 
+     def get_user(self, uidb64):
++        user_model = get_user_model()
+         try:
+             # urlsafe_base64_decode() decodes to bytestring
+             uid = urlsafe_base64_decode(uidb64).decode()
+-            user = UserModel._default_manager.get(pk=uid)
+-        except (TypeError, ValueError, OverflowError, UserModel.DoesNotExist, ValidationError):
++            user = user_model._default_manager.get(pk=uid)
++        except (TypeError, ValueError, OverflowError, user_model.DoesNotExist, ValidationError):
+             user = None
+         return user
+ 
+diff --git a/django/contrib/sites/shortcuts.py b/django/contrib/sites/shortcuts.py
+index 1a2ee5c384..1754bf7cbe 100644
+--- a/django/contrib/sites/shortcuts.py
++++ b/django/contrib/sites/shortcuts.py
+@@ -1,4 +1,14 @@
+ from django.apps import apps
++from django.core.exceptions import DisallowedHost, ImproperlyConfigured
++
++
++class _SimpleRequestSite:
++    def __init__(self, request):
++        self.domain = request.META.get('SERVER_NAME', '')
++        port = request.META.get('SERVER_PORT')
++        if port and port not in ('80', '443'):
++            self.domain = '%s:%s' % (self.domain, port)
++        self.name = self.domain
+ 
+ 
+ def get_current_site(request):
+@@ -10,7 +20,9 @@ def get_current_site(request):
+     # the Site models when django.contrib.sites isn't installed.
+     if apps.is_installed('django.contrib.sites'):
+         from .models import Site
+-        return Site.objects.get_current(request)
++        try:
++            return Site.objects.get_current(request)
++        except (DisallowedHost, ImproperlyConfigured):
++            return _SimpleRequestSite(request)
+     else:
+-        from .requests import RequestSite
+-        return RequestSite(request)
++        return _SimpleRequestSite(request)

@@ -1,0 +1,32 @@
+[
+ {
+  "contrast": "D-jev - C-jev",
+  "tasks": 5,
+  "mean_diff": -0.1,
+  "ci_low": -0.3,
+  "ci_high": 0.0,
+  "p_signflip": 1.0,
+  "diffs": {
+   "psf__requests-1142": -0.5,
+   "pytest-dev__pytest-5631": 0.0,
+   "pytest-dev__pytest-7324": 0.0,
+   "pytest-dev__pytest-7432": 0.0,
+   "pytest-dev__pytest-7571": 0.0
+  }
+ },
+ {
+  "contrast": "D-oai - C-oai",
+  "tasks": 5,
+  "mean_diff": 0.0,
+  "ci_low": 0.0,
+  "ci_high": 0.0,
+  "p_signflip": 1.0,
+  "diffs": {
+   "psf__requests-1142": 0.0,
+   "pytest-dev__pytest-5631": 0.0,
+   "pytest-dev__pytest-7324": 0.0,
+   "pytest-dev__pytest-7432": 0.0,
+   "pytest-dev__pytest-7571": 0.0
+  }
+ }
+]

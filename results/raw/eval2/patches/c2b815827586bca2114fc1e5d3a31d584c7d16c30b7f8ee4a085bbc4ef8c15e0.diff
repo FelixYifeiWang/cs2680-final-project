@@ -1,0 +1,40 @@
+diff --git a/lib/matplotlib/backend_bases.py b/lib/matplotlib/backend_bases.py
+index 9ae2982c62..6035f84bf1 100755
+--- a/lib/matplotlib/backend_bases.py
++++ b/lib/matplotlib/backend_bases.py
+@@ -1652,8 +1652,11 @@ class FigureCanvasBase:
+         self.mouse_grabber = None  # the Axes currently grabbing mouse
+         self.toolbar = None  # NavigationToolbar2 will set me
+         self._is_idle_drawing = False
+-        # We don't want to scale up the figure DPI more than once.
+-        figure._original_dpi = figure.dpi
++        # We don't want to scale up the figure DPI more than once.  If the
++        # figure already has an original DPI (e.g. after unpickling or when
++        # reattaching a canvas), keep it rather than treating the current DPI
++        # as the logical baseline again.
++        figure._original_dpi = getattr(figure, '_original_dpi', figure.dpi)
+         self._device_pixel_ratio = 1
+         super().__init__()  # Typically the GUI widget init (if any).
+ 
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+index c55864243a..43d4a8b495 100755
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -3035,6 +3035,7 @@ class Figure(FigureBase):
+     def __setstate__(self, state):
+         version = state.pop('__mpl_version__')
+         restore_to_pylab = state.pop('_restore_to_pylab', False)
++        original_dpi = state.get('_original_dpi', state['_dpi'])
+ 
+         if version != mpl.__version__:
+             _api.warn_external(
+@@ -3056,6 +3057,9 @@ class Figure(FigureBase):
+             pylab_helpers.Gcf._set_new_active_manager(mgr)
+             plt.draw_if_interactive()
+ 
++        # Restore the original, logical DPI after any canvas recreation.
++        self._original_dpi = original_dpi
++
+         self.stale = True
+ 
+     def add_axobserver(self, func):

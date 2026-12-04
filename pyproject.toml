@@ -1,0 +1,24 @@
+[project]
+name = "jev-gate"
+version = "0.1.0"
+description = "CS2680 final project: submit-time evidence gating for mini-SWE-agent (Jev vs OpenAI Decisions)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mini-swe-agent==2.4.6",
+    "swebench==5.0.2",
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+    "numpy>=1.26",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+figures = [
+    "matplotlib>=3.9,<3.11",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

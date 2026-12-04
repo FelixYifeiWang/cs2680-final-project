@@ -1,0 +1,321 @@
+unit,task,repeat,config,difficulty,resolved,checkpoint_resolved,continued,fallback,error,policy_cost,policy_time,objection,verified,x_regression
+astropy__astropy-7166__r1,astropy__astropy-7166,1,A,<15 min fix,True,True,False,False,False,0.029957400000000002,26.922712087631226,False,0,False
+django__django-10097__r1,django__django-10097,1,A,<15 min fix,True,True,False,False,False,0.0610698,54.70501184463501,True,0,False
+django__django-16333__r1,django__django-16333,1,A,<15 min fix,True,True,False,False,False,0.055386000000000005,47.192492723464966,False,3,False
+django__django-15380__r1,django__django-15380,1,A,<15 min fix,True,True,False,False,False,0.0592968,49.18002676963806,False,0,False
+matplotlib__matplotlib-23476__r1,matplotlib__matplotlib-23476,1,A,<15 min fix,False,False,False,False,False,0.032790150000000004,29.150237798690796,False,0,False
+pytest-dev__pytest-6202__r1,pytest-dev__pytest-6202,1,A,<15 min fix,True,True,False,False,False,0.02718255,27.936320543289185,False,1,False
+django__django-13089__r1,django__django-13089,1,A,<15 min fix,True,True,False,False,False,0.04329135,31.23052406311035,False,0,False
+pallets__flask-5014__r1,pallets__flask-5014,1,A,<15 min fix,True,True,False,False,False,0.0341148,19.495181798934937,False,0,False
+django__django-12774__r1,django__django-12774,1,A,15 min - 1 hour,True,True,False,False,False,0.046377600000000005,36.18860363960266,False,0,False
+django__django-7530__r1,django__django-7530,1,A,15 min - 1 hour,True,True,False,False,False,0.06223769999999999,38.62015700340271,False,1,False
+pydata__xarray-3305__r1,pydata__xarray-3305,1,A,15 min - 1 hour,True,True,False,False,False,0.0531462,38.52009868621826,False,0,False
+pydata__xarray-4695__r1,pydata__xarray-4695,1,A,15 min - 1 hour,True,True,False,False,False,0.04003245,25.12437868118286,False,0,False
+sphinx-doc__sphinx-9602__r1,sphinx-doc__sphinx-9602,1,A,15 min - 1 hour,False,False,False,False,False,0.16514145,69.41383194923401,False,0,False
+matplotlib__matplotlib-20826__r1,matplotlib__matplotlib-20826,1,A,15 min - 1 hour,False,False,False,False,False,0.1955205,107.16159510612488,False,0,False
+pylint-dev__pylint-6386__r1,pylint-dev__pylint-6386,1,A,15 min - 1 hour,False,False,False,False,False,0.05164439999999999,27.958581924438477,False,0,False
+matplotlib__matplotlib-24970__r1,matplotlib__matplotlib-24970,1,A,15 min - 1 hour,True,True,False,False,False,0.0211866,20.634087085723877,True,0,False
+pydata__xarray-6938__r1,pydata__xarray-6938,1,A,15 min - 1 hour,False,False,False,False,False,0.03987405,34.10428524017334,False,0,False
+matplotlib__matplotlib-24026__r1,matplotlib__matplotlib-24026,1,A,15 min - 1 hour,True,True,False,False,False,0.04101825,31.9436137676239,False,0,False
+astropy__astropy-14369__r1,astropy__astropy-14369,1,A,1-4 hours,False,False,False,False,False,0.08739705,51.10797953605652,False,0,False
+sympy__sympy-18199__r1,sympy__sympy-18199,1,A,1-4 hours,False,False,False,False,False,0.0353826,28.290064096450806,False,0,False
+astropy__astropy-7166__r2,astropy__astropy-7166,2,A,<15 min fix,True,True,False,False,False,0.02553225,22.310481548309326,False,0,False
+django__django-10097__r2,django__django-10097,2,A,<15 min fix,True,True,False,False,False,0.0592323,41.59461069107056,True,0,False
+django__django-16333__r2,django__django-16333,2,A,<15 min fix,True,True,False,False,False,0.0539631,35.31215310096741,False,0,False
+django__django-15380__r2,django__django-15380,2,A,<15 min fix,True,True,False,False,False,0.046404299999999996,32.67981290817261,False,0,False
+matplotlib__matplotlib-23476__r2,matplotlib__matplotlib-23476,2,A,<15 min fix,False,False,False,False,False,0.12987075,77.35682654380798,False,0,False
+pytest-dev__pytest-6202__r2,pytest-dev__pytest-6202,2,A,<15 min fix,True,True,False,False,False,0.03444075,27.31537103652954,False,0,False
+django__django-13089__r2,django__django-13089,2,A,<15 min fix,True,True,False,False,False,0.0196548,17.21231174468994,False,1,False
+pallets__flask-5014__r2,pallets__flask-5014,2,A,<15 min fix,True,True,False,False,False,0.0314889,20.772400617599487,False,0,False
+django__django-12774__r2,django__django-12774,2,A,15 min - 1 hour,True,True,False,False,False,0.0501168,50.081812143325806,True,0,False
+django__django-7530__r2,django__django-7530,2,A,15 min - 1 hour,True,True,False,False,False,0.06352455,42.459044218063354,False,3,False
+pydata__xarray-3305__r2,pydata__xarray-3305,2,A,15 min - 1 hour,True,True,False,False,False,0.04285695,30.92434334754944,False,0,False
+pydata__xarray-4695__r2,pydata__xarray-4695,2,A,15 min - 1 hour,True,True,False,False,False,0.029203200000000002,17.022746086120605,False,0,False
+sphinx-doc__sphinx-9602__r2,sphinx-doc__sphinx-9602,2,A,15 min - 1 hour,False,False,False,False,False,0.1900284,88.91108393669128,False,0,False
+matplotlib__matplotlib-20826__r2,matplotlib__matplotlib-20826,2,A,15 min - 1 hour,True,True,False,False,False,0.23220914999999998,127.99880766868591,False,0,False
+pylint-dev__pylint-6386__r2,pylint-dev__pylint-6386,2,A,15 min - 1 hour,False,False,False,False,False,0.041482950000000005,26.94816255569458,True,0,False
+matplotlib__matplotlib-24970__r2,matplotlib__matplotlib-24970,2,A,15 min - 1 hour,True,True,False,False,False,0.044571,39.04282832145691,False,0,False
+pydata__xarray-6938__r2,pydata__xarray-6938,2,A,15 min - 1 hour,False,False,False,False,False,0.0455682,34.83299422264099,False,0,False
+matplotlib__matplotlib-24026__r2,matplotlib__matplotlib-24026,2,A,15 min - 1 hour,True,True,False,False,False,0.04384725,27.61422848701477,False,0,False
+astropy__astropy-14369__r2,astropy__astropy-14369,2,A,1-4 hours,False,False,False,False,False,0.09721215,59.192556619644165,False,0,False
+sympy__sympy-18199__r2,sympy__sympy-18199,2,A,1-4 hours,False,False,False,False,False,0.036507300000000006,30.437097549438477,False,0,False
+pylint-dev__pylint-6386__r1,pylint-dev__pylint-6386,1,K0,15 min - 1 hour,False,False,False,False,False,0.07313655,57.199119091033936,False,0,False
+pylint-dev__pylint-6386__r2,pylint-dev__pylint-6386,2,E2,15 min - 1 hour,False,False,False,False,False,0.0940176,75.95566964149475,True,0,False
+astropy__astropy-14369__r2,astropy__astropy-14369,2,E2,1-4 hours,False,False,False,False,False,0.1502634,101.17576122283936,False,0,False
+django__django-10097__r2,django__django-10097,2,E2,<15 min fix,True,True,False,False,False,0.09045945,72.67144799232483,True,0,False
+django__django-15380__r1,django__django-15380,1,RK,<15 min fix,True,True,True,False,False,0.11808435,91.7873260974884,False,0,False
+pydata__xarray-6938__r1,pydata__xarray-6938,1,K0,15 min - 1 hour,False,False,False,False,False,0.053250149999999996,50.80881476402283,False,0,False
+pydata__xarray-6938__r2,pydata__xarray-6938,2,K,15 min - 1 hour,False,False,False,False,False,0.06537975,60.54093551635742,False,0,False
+pydata__xarray-6938__r2,pydata__xarray-6938,2,RK,15 min - 1 hour,False,False,True,False,False,0.07637850000000002,71.8120608329773,False,0,False
+astropy__astropy-7166__r2,astropy__astropy-7166,2,RK,<15 min fix,True,True,True,False,False,0.1032393,81.08263540267944,False,0,False
+sympy__sympy-18199__r1,sympy__sympy-18199,1,R2,1-4 hours,False,False,True,False,False,0.09878145,74.68952822685242,False,0,False
+pytest-dev__pytest-6202__r1,pytest-dev__pytest-6202,1,R,<15 min fix,True,True,True,False,False,0.10879455,89.42770433425903,False,1,False
+sphinx-doc__sphinx-9602__r2,sphinx-doc__sphinx-9602,2,R,15 min - 1 hour,False,False,True,False,False,0.3069753,146.39735746383667,False,0,False
+django__django-16333__r2,django__django-16333,2,K,<15 min fix,True,True,False,False,False,0.16675335000000002,126.70215606689453,False,0,False
+astropy__astropy-14369__r2,astropy__astropy-14369,2,RK,1-4 hours,False,False,True,False,False,0.259383,158.53157901763916,False,0,False
+matplotlib__matplotlib-20826__r2,matplotlib__matplotlib-20826,2,E2,15 min - 1 hour,True,True,False,False,False,0.3208857,207.96399068832397,False,0,False
+sphinx-doc__sphinx-9602__r2,sphinx-doc__sphinx-9602,2,E2,15 min - 1 hour,False,False,False,False,False,0.260478,152.40732407569885,False,0,False
+pylint-dev__pylint-6386__r2,pylint-dev__pylint-6386,2,K0,15 min - 1 hour,False,False,True,False,False,0.12324299999999999,93.66863989830017,True,0,False
+django__django-12774__r1,django__django-12774,1,E2,15 min - 1 hour,True,True,False,False,False,0.11164035,102.90305614471436,False,0,False
+pallets__flask-5014__r2,pallets__flask-5014,2,FR,<15 min fix,True,True,True,False,False,0.0633918,48.23963141441345,False,0,False
+pydata__xarray-6938__r1,pydata__xarray-6938,1,K,15 min - 1 hour,False,False,False,False,False,0.053250149999999996,50.80881476402283,False,0,False
+django__django-13089__r1,django__django-13089,1,R,<15 min fix,True,True,True,False,False,0.14484915,128.63515663146973,False,0,False
+django__django-7530__r1,django__django-7530,1,E2,15 min - 1 hour,True,True,True,False,False,0.23531280000000004,175.25654077529907,False,1,False
+matplotlib__matplotlib-23476__r1,matplotlib__matplotlib-23476,1,K,<15 min fix,False,False,False,False,False,0.07332540000000001,68.27633452415466,False,0,False
+pallets__flask-5014__r1,pallets__flask-5014,1,K,<15 min fix,True,True,False,False,False,0.04454685,29.21550488471985,False,0,False
+django__django-10097__r2,django__django-10097,2,R,<15 min fix,True,True,True,False,False,0.10204425,69.62982654571533,True,0,False
+django__django-7530__r2,django__django-7530,2,RK,15 min - 1 hour,True,True,True,False,False,0.2574204,189.2823760509491,False,3,False
+pydata__xarray-6938__r2,pydata__xarray-6938,2,K0,15 min - 1 hour,False,False,False,False,False,0.06537975,60.54093551635742,False,0,False
+astropy__astropy-14369__r2,astropy__astropy-14369,2,K,1-4 hours,False,False,False,False,False,0.1502634,95.94564986228943,False,0,False
+matplotlib__matplotlib-23476__r1,matplotlib__matplotlib-23476,1,E2,<15 min fix,False,False,False,False,False,0.07332540000000001,72.12458157539368,False,0,False
+django__django-15380__r1,django__django-15380,1,R,<15 min fix,True,True,True,False,False,0.17490645,120.63628673553467,False,0,False
+sphinx-doc__sphinx-9602__r1,sphinx-doc__sphinx-9602,1,R2,15 min - 1 hour,False,False,True,False,False,0.36359715000000004,169.81868362426758,False,0,False
+pytest-dev__pytest-6202__r2,pytest-dev__pytest-6202,2,E2,<15 min fix,True,True,False,False,False,0.07112445,65.52880764007568,False,0,False
+matplotlib__matplotlib-24970__r1,matplotlib__matplotlib-24970,1,K,15 min - 1 hour,True,True,True,False,False,0.10553430000000001,96.78486919403076,True,0,False
+django__django-12774__r1,django__django-12774,1,K0,15 min - 1 hour,True,True,False,False,False,0.11164035,100.29827046394348,False,0,False
+django__django-13089__r2,django__django-13089,2,R,<15 min fix,True,True,True,False,False,0.0897927,80.43167352676392,False,1,False
+django__django-10097__r1,django__django-10097,1,E2,<15 min fix,True,True,False,False,False,0.09708675,89.55431127548218,True,0,False
+astropy__astropy-14369__r2,astropy__astropy-14369,2,K0,1-4 hours,False,False,False,False,False,0.1502634,95.94564986228943,False,0,False
+sympy__sympy-18199__r2,sympy__sympy-18199,2,R2,1-4 hours,False,False,True,False,False,0.20300445,147.73518204689026,False,0,False
+sympy__sympy-18199__r2,sympy__sympy-18199,2,RK,1-4 hours,False,False,True,False,False,0.07936770000000001,63.054630756378174,False,0,False
+pydata__xarray-6938__r1,pydata__xarray-6938,1,E2,15 min - 1 hour,False,False,False,False,False,0.053250149999999996,50.808868408203125,False,0,False
+django__django-12774__r2,django__django-12774,2,R2,15 min - 1 hour,True,True,True,False,False,0.13310685,122.25580382347107,True,0,False
+pallets__flask-5014__r1,pallets__flask-5014,1,RK,<15 min fix,True,True,True,False,False,0.07495935000000001,51.902214765548706,False,0,False
+matplotlib__matplotlib-24970__r2,matplotlib__matplotlib-24970,2,E2,15 min - 1 hour,True,True,False,False,False,0.06810569999999999,62.9900803565979,False,0,False
+django__django-15380__r1,django__django-15380,1,R2,<15 min fix,True,True,True,False,False,0.17230695000000001,124.38114142417908,False,0,False
+matplotlib__matplotlib-23476__r1,matplotlib__matplotlib-23476,1,R2,<15 min fix,False,False,True,False,False,0.21321435,129.94477128982544,False,0,False
+pydata__xarray-3305__r2,pydata__xarray-3305,2,R2,15 min - 1 hour,True,True,True,False,False,0.2730105,178.32365655899048,False,0,False
+pydata__xarray-3305__r1,pydata__xarray-3305,1,E2,15 min - 1 hour,True,True,False,False,False,0.0786219,76.67337417602539,False,0,False
+pydata__xarray-6938__r2,pydata__xarray-6938,2,E2,15 min - 1 hour,False,False,False,False,False,0.06537975,60.54097366333008,False,0,False
+sympy__sympy-18199__r1,sympy__sympy-18199,1,RK,1-4 hours,False,False,True,False,False,0.0628515,53.886245012283325,False,0,False
+astropy__astropy-7166__r2,astropy__astropy-7166,2,FR,<15 min fix,True,True,True,False,False,0.0410376,36.97068214416504,False,0,False
+matplotlib__matplotlib-24026__r2,matplotlib__matplotlib-24026,2,R2,15 min - 1 hour,True,True,True,False,False,0.21240540000000002,147.7111155986786,False,0,False
+astropy__astropy-14369__r2,astropy__astropy-14369,2,R,1-4 hours,False,False,True,False,False,0.13543814999999998,82.64312934875488,False,0,False
+django__django-7530__r2,django__django-7530,2,K0,15 min - 1 hour,True,True,False,False,False,0.20157375000000002,152.58444046974182,False,3,False
+pydata__xarray-6938__r2,pydata__xarray-6938,2,R2,15 min - 1 hour,True,False,True,False,False,0.28197720000000004,206.95203375816345,False,0,False
+sympy__sympy-18199__r1,sympy__sympy-18199,1,FR,1-4 hours,False,False,True,False,False,0.0646524,53.931427240371704,False,0,False
+matplotlib__matplotlib-24970__r1,matplotlib__matplotlib-24970,1,R2,15 min - 1 hour,True,True,True,False,False,0.23287965,164.41965889930725,True,0,False
+sphinx-doc__sphinx-9602__r1,sphinx-doc__sphinx-9602,1,RK,15 min - 1 hour,False,False,True,False,False,0.32843415,176.82704639434814,False,0,False
+matplotlib__matplotlib-24970__r1,matplotlib__matplotlib-24970,1,FR,15 min - 1 hour,True,True,True,False,False,0.037817699999999996,38.366798639297485,True,0,False
+astropy__astropy-7166__r1,astropy__astropy-7166,1,FR,<15 min fix,True,True,True,False,False,0.060072,47.99057745933533,False,0,False
+django__django-15380__r2,django__django-15380,2,K0,<15 min fix,True,True,False,False,False,0.17321790000000004,133.8885793685913,False,0,False
+django__django-16333__r2,django__django-16333,2,R2,<15 min fix,True,True,True,False,False,0.17755785000000002,110.02202081680298,False,0,False
+pydata__xarray-4695__r2,pydata__xarray-4695,2,R2,15 min - 1 hour,True,True,True,False,False,0.15895755000000003,111.20698761940002,False,0,False
+matplotlib__matplotlib-24970__r2,matplotlib__matplotlib-24970,2,K0,15 min - 1 hour,True,True,False,False,False,0.06810569999999999,61.299850940704346,False,0,False
+sphinx-doc__sphinx-9602__r1,sphinx-doc__sphinx-9602,1,FR,15 min - 1 hour,False,False,True,False,False,0.21171915,101.23937344551086,False,0,False
+pydata__xarray-3305__r2,pydata__xarray-3305,2,RK,15 min - 1 hour,True,True,True,False,False,0.2504442,183.84993147850037,False,0,False
+pylint-dev__pylint-6386__r1,pylint-dev__pylint-6386,1,K,15 min - 1 hour,False,False,False,False,False,0.07313655,57.199119091033936,False,0,False
+django__django-7530__r2,django__django-7530,2,FR,15 min - 1 hour,True,True,True,False,False,0.13458405,96.539790391922,False,3,False
+django__django-13089__r1,django__django-13089,1,K0,<15 min fix,True,True,False,False,False,0.08810385000000001,689.0324935913086,False,0,False
+matplotlib__matplotlib-20826__r1,matplotlib__matplotlib-20826,1,E2,15 min - 1 hour,False,False,False,False,False,0.22163475000000002,133.49633407592773,False,0,False
+pytest-dev__pytest-6202__r2,pytest-dev__pytest-6202,2,R,<15 min fix,True,True,True,False,False,0.0913407,65.77361416816711,False,0,False
+django__django-15380__r2,django__django-15380,2,K,<15 min fix,True,True,False,False,False,0.17321790000000004,133.8885793685913,False,0,False
+pylint-dev__pylint-6386__r2,pylint-dev__pylint-6386,2,RK,15 min - 1 hour,True,False,True,False,False,0.12173010000000001,98.88018321990967,True,0,False
+django__django-10097__r1,django__django-10097,1,FR,<15 min fix,True,True,True,False,False,0.14954745,107.42168021202087,True,0,False
+sphinx-doc__sphinx-9602__r2,sphinx-doc__sphinx-9602,2,FR,15 min - 1 hour,False,False,True,False,False,0.26289524999999997,138.02033638954163,False,0,False
+pydata__xarray-3305__r2,pydata__xarray-3305,2,K,15 min - 1 hour,True,True,False,False,False,0.07686404999999999,67.48233318328857,False,0,False
+django__django-15380__r2,django__django-15380,2,E2,<15 min fix,True,True,False,False,False,0.17321790000000004,139.27968335151672,False,0,False
+pydata__xarray-3305__r1,pydata__xarray-3305,1,FR,15 min - 1 hour,True,True,True,False,False,0.11612040000000001,78.1219871044159,False,0,False
+pydata__xarray-6938__r2,pydata__xarray-6938,2,R,15 min - 1 hour,False,False,True,False,False,0.05983965,45.23670721054077,False,0,False
+django__django-15380__r1,django__django-15380,1,K0,<15 min fix,True,True,False,False,False,0.11419874999999999,88.52923226356506,False,0,False
+sphinx-doc__sphinx-9602__r1,sphinx-doc__sphinx-9602,1,R,15 min - 1 hour,False,False,True,False,False,0.19334235,87.67683911323547,False,0,False
+pallets__flask-5014__r1,pallets__flask-5014,1,FR,<15 min fix,True,True,True,False,False,0.04998135,34.104347229003906,False,0,False
+pytest-dev__pytest-6202__r2,pytest-dev__pytest-6202,2,RK,<15 min fix,True,True,True,False,False,0.20272754999999998,165.831716299057,False,0,False
+django__django-10097__r2,django__django-10097,2,RK,<15 min fix,True,True,True,False,False,0.11219459999999998,85.34566044807434,True,0,False
+matplotlib__matplotlib-20826__r2,matplotlib__matplotlib-20826,2,RK,15 min - 1 hour,False,True,True,False,False,0.57779175,328.33351278305054,False,0,False
+matplotlib__matplotlib-23476__r1,matplotlib__matplotlib-23476,1,K0,<15 min fix,False,False,False,False,False,0.07332540000000001,68.27633452415466,False,0,False
+astropy__astropy-14369__r2,astropy__astropy-14369,2,R2,1-4 hours,False,False,True,False,False,0.25146225,147.85111021995544,False,0,False
+matplotlib__matplotlib-23476__r2,matplotlib__matplotlib-23476,2,K,<15 min fix,False,False,False,False,False,0.19885665,133.00627827644348,False,0,False
+django__django-12774__r2,django__django-12774,2,E2,15 min - 1 hour,True,True,False,False,False,0.15116729999999998,145.70131611824036,True,0,False
+matplotlib__matplotlib-23476__r2,matplotlib__matplotlib-23476,2,E2,<15 min fix,False,False,False,False,False,0.19885665,137.97652983665466,False,0,False
+matplotlib__matplotlib-24026__r2,matplotlib__matplotlib-24026,2,E2,15 min - 1 hour,True,True,False,False,False,0.071886,51.965211391448975,False,0,False
+astropy__astropy-14369__r1,astropy__astropy-14369,1,FR,1-4 hours,False,False,True,False,False,0.1536984,92.40661287307739,False,0,False
+matplotlib__matplotlib-20826__r2,matplotlib__matplotlib-20826,2,K,15 min - 1 hour,True,True,False,False,False,0.3208857,205.28886008262634,False,0,False
+matplotlib__matplotlib-24970__r1,matplotlib__matplotlib-24970,1,E2,15 min - 1 hour,True,True,False,False,False,0.060131550000000006,61.05953621864319,True,0,False
+sympy__sympy-18199__r1,sympy__sympy-18199,1,K0,1-4 hours,False,False,False,False,False,0.05726595,49.24714541435242,False,0,False
+astropy__astropy-7166__r1,astropy__astropy-7166,1,E2,<15 min fix,True,True,False,False,False,0.0582414,55.35546517372131,False,0,False
+pydata__xarray-4695__r2,pydata__xarray-4695,2,K,15 min - 1 hour,True,True,False,False,False,0.0570222,50.07757043838501,False,0,False
+matplotlib__matplotlib-23476__r2,matplotlib__matplotlib-23476,2,R,<15 min fix,False,False,True,False,False,0.18571320000000002,111.27163505554199,False,0,False
+sphinx-doc__sphinx-9602__r1,sphinx-doc__sphinx-9602,1,K,15 min - 1 hour,False,False,False,False,False,0.24124875,130.9121401309967,False,0,False
+pydata__xarray-6938__r1,pydata__xarray-6938,1,RK,15 min - 1 hour,False,False,True,False,False,0.0749406,63.883474826812744,False,0,False
+pytest-dev__pytest-6202__r1,pytest-dev__pytest-6202,1,R2,<15 min fix,True,True,True,False,False,0.1542732,124.46313214302063,False,1,False
+matplotlib__matplotlib-20826__r2,matplotlib__matplotlib-20826,2,K0,15 min - 1 hour,True,True,False,False,False,0.3208857,205.28886008262634,False,0,False
+pydata__xarray-4695__r1,pydata__xarray-4695,1,K,15 min - 1 hour,True,True,False,False,False,0.0638223,52.09221863746643,False,0,False
+pydata__xarray-3305__r2,pydata__xarray-3305,2,FR,15 min - 1 hour,True,True,True,False,False,0.09408464999999999,62.2624351978302,False,0,False
+sympy__sympy-18199__r2,sympy__sympy-18199,2,K0,1-4 hours,False,False,False,False,False,0.053223000000000006,45.97843647003174,False,0,False
+matplotlib__matplotlib-24026__r2,matplotlib__matplotlib-24026,2,RK,15 min - 1 hour,True,True,True,False,False,0.1840254,127.45223617553711,False,0,False
+astropy__astropy-14369__r1,astropy__astropy-14369,1,R2,1-4 hours,False,False,True,False,False,0.17313915000000002,107.90335774421692,False,0,False
+django__django-13089__r1,django__django-13089,1,FR,<15 min fix,True,True,True,False,False,0.07165455,53.80770254135132,False,0,False
+sphinx-doc__sphinx-9602__r2,sphinx-doc__sphinx-9602,2,K0,15 min - 1 hour,False,False,False,False,False,0.260478,149.52357649803162,False,0,False
+pytest-dev__pytest-6202__r1,pytest-dev__pytest-6202,1,K,<15 min fix,True,True,False,False,False,0.05246775000000001,52.97472667694092,False,1,False
+django__django-7530__r2,django__django-7530,2,K,15 min - 1 hour,True,True,False,False,False,0.20157375000000002,152.58444046974182,False,3,False
+pydata__xarray-3305__r2,pydata__xarray-3305,2,R,15 min - 1 hour,True,True,True,False,False,0.21333585,141.81325244903564,False,0,False
+django__django-7530__r1,django__django-7530,1,R2,15 min - 1 hour,True,True,True,False,False,0.09105015,62.300026655197144,False,1,False
+matplotlib__matplotlib-24026__r2,matplotlib__matplotlib-24026,2,K,15 min - 1 hour,True,True,False,False,False,0.071886,51.9651243686676,False,0,False
+django__django-13089__r2,django__django-13089,2,FR,<15 min fix,True,True,True,False,False,0.04596165,35.15132260322571,False,1,False
+pydata__xarray-3305__r1,pydata__xarray-3305,1,R,15 min - 1 hour,True,True,True,False,False,0.0809889,52.879130363464355,False,0,False
+django__django-13089__r2,django__django-13089,2,RK,<15 min fix,True,True,True,False,False,0.1648119,157.55855774879456,False,1,False
+pydata__xarray-3305__r1,pydata__xarray-3305,1,K0,15 min - 1 hour,True,True,False,False,False,0.0786219,69.74217176437378,False,0,False
+matplotlib__matplotlib-23476__r2,matplotlib__matplotlib-23476,2,FR,<15 min fix,False,False,True,False,False,0.2772015,172.74643063545227,False,0,False
+astropy__astropy-14369__r1,astropy__astropy-14369,1,R,1-4 hours,False,False,True,False,False,0.2525133,176.65856337547302,False,0,False
+pallets__flask-5014__r2,pallets__flask-5014,2,K,<15 min fix,True,True,False,False,False,0.049303349999999996,41.90260434150696,False,0,False
+pydata__xarray-4695__r2,pydata__xarray-4695,2,FR,15 min - 1 hour,True,True,True,False,False,0.0558747,35.56244397163391,False,0,False
+django__django-7530__r2,django__django-7530,2,R,15 min - 1 hour,True,True,True,False,False,0.08079045,59.149585485458374,False,3,False
+django__django-16333__r1,django__django-16333,1,R,<15 min fix,True,True,True,False,False,0.13835745,97.33233833312988,False,3,False
+django__django-15380__r2,django__django-15380,2,FR,<15 min fix,True,True,True,False,False,0.132045,84.2746274471283,False,0,False
+sphinx-doc__sphinx-9602__r1,sphinx-doc__sphinx-9602,1,E2,15 min - 1 hour,False,False,False,False,False,0.24124875,132.70530819892883,False,0,False
+pylint-dev__pylint-6386__r1,pylint-dev__pylint-6386,1,R2,15 min - 1 hour,True,False,True,False,False,0.21605955,134.08442425727844,False,0,False
+django__django-12774__r1,django__django-12774,1,RK,15 min - 1 hour,True,True,True,False,False,0.1396974,121.07423424720764,False,0,False
+pylint-dev__pylint-6386__r1,pylint-dev__pylint-6386,1,FR,15 min - 1 hour,False,False,True,False,False,0.08356709999999999,52.825536251068115,False,0,False
+django__django-7530__r1,django__django-7530,1,R,15 min - 1 hour,True,True,True,False,False,0.09237479999999999,60.466829776763916,False,1,False
+matplotlib__matplotlib-20826__r1,matplotlib__matplotlib-20826,1,R,15 min - 1 hour,False,False,True,False,False,0.25361670000000003,151.26071429252625,False,0,False
+django__django-7530__r1,django__django-7530,1,FR,15 min - 1 hour,True,True,True,False,False,0.1047939,68.98372960090637,False,1,False
+django__django-13089__r1,django__django-13089,1,RK,<15 min fix,True,True,True,False,False,0.18540810000000002,771.8240280151367,False,0,False
+sympy__sympy-18199__r1,sympy__sympy-18199,1,K,1-4 hours,False,False,False,False,False,0.05726595,49.24714541435242,False,0,False
+astropy__astropy-7166__r1,astropy__astropy-7166,1,K,<15 min fix,True,True,False,False,False,0.0582414,55.35537362098694,False,0,False
+pytest-dev__pytest-6202__r1,pytest-dev__pytest-6202,1,K0,<15 min fix,True,True,False,False,False,0.05246775000000001,52.97472667694092,False,1,False
+django__django-13089__r1,django__django-13089,1,E2,<15 min fix,True,True,False,False,False,0.08810385000000001,691.3907070159912,False,0,False
+matplotlib__matplotlib-24970__r1,matplotlib__matplotlib-24970,1,R,15 min - 1 hour,True,True,True,False,False,0.1075479,91.27688097953796,True,0,False
+matplotlib__matplotlib-23476__r1,matplotlib__matplotlib-23476,1,FR,<15 min fix,False,False,True,False,False,0.20302635000000002,140.00167202949524,False,0,False
+django__django-12774__r1,django__django-12774,1,R2,15 min - 1 hour,True,True,True,False,False,0.19813619999999998,153.79526925086975,False,0,False
+matplotlib__matplotlib-20826__r2,matplotlib__matplotlib-20826,2,FR,15 min - 1 hour,True,True,True,False,False,0.30374894999999996,168.02102279663086,False,0,False
+pydata__xarray-6938__r2,pydata__xarray-6938,2,FR,15 min - 1 hour,False,False,True,False,False,0.1189602,84.4497582912445,False,0,False
+django__django-15380__r1,django__django-15380,1,FR,<15 min fix,True,True,True,False,False,0.07361775,62.80203151702881,False,0,False
+django__django-16333__r2,django__django-16333,2,R,<15 min fix,True,True,True,False,False,0.1435164,96.1540093421936,False,0,False
+matplotlib__matplotlib-20826__r2,matplotlib__matplotlib-20826,2,R,15 min - 1 hour,True,True,True,False,False,0.5485296,326.63132977485657,False,0,False
+pydata__xarray-3305__r2,pydata__xarray-3305,2,K0,15 min - 1 hour,True,True,False,False,False,0.07686404999999999,67.48233318328857,False,0,False
+matplotlib__matplotlib-24970__r2,matplotlib__matplotlib-24970,2,K,15 min - 1 hour,True,True,False,False,False,0.06810569999999999,61.299850940704346,False,0,False
+pydata__xarray-3305__r1,pydata__xarray-3305,1,RK,15 min - 1 hour,True,True,True,False,False,0.12387119999999999,111.1163284778595,False,0,False
+astropy__astropy-7166__r2,astropy__astropy-7166,2,E2,<15 min fix,True,True,False,False,False,0.0504552,46.69545578956604,False,0,False
+astropy__astropy-7166__r2,astropy__astropy-7166,2,R,<15 min fix,True,True,True,False,False,0.0717663,63.97696018218994,False,0,False
+matplotlib__matplotlib-24026__r1,matplotlib__matplotlib-24026,1,E2,15 min - 1 hour,True,True,False,False,False,0.0699906,60.639819383621216,False,0,False
+sphinx-doc__sphinx-9602__r2,sphinx-doc__sphinx-9602,2,R2,15 min - 1 hour,False,False,True,False,False,0.48599939999999997,297.71269369125366,False,0,False
+pylint-dev__pylint-6386__r1,pylint-dev__pylint-6386,1,RK,15 min - 1 hour,True,False,True,False,False,0.13344375,103.41964411735535,False,0,False
+pydata__xarray-4695__r2,pydata__xarray-4695,2,R,15 min - 1 hour,True,True,True,False,False,0.06035925,39.357645750045776,False,0,False
+django__django-15380__r2,django__django-15380,2,R2,<15 min fix,True,True,True,False,False,0.19396425,131.0878312587738,False,0,False
+django__django-7530__r1,django__django-7530,1,K0,15 min - 1 hour,True,True,False,False,False,0.16316925000000004,124.42549467086792,False,1,False
+matplotlib__matplotlib-24026__r1,matplotlib__matplotlib-24026,1,K0,15 min - 1 hour,True,True,False,False,False,0.0699906,60.63976240158081,False,0,False
+django__django-7530__r2,django__django-7530,2,R2,15 min - 1 hour,True,True,True,False,False,0.1255974,90.2766945362091,False,3,False
+sympy__sympy-18199__r2,sympy__sympy-18199,2,FR,1-4 hours,False,False,True,False,False,0.05340690000000001,44.82218861579895,False,0,False
+django__django-12774__r1,django__django-12774,1,R,15 min - 1 hour,True,True,True,False,False,0.23981640000000004,180.677663564682,False,0,False
+matplotlib__matplotlib-20826__r1,matplotlib__matplotlib-20826,1,R2,15 min - 1 hour,False,False,True,False,False,0.33847800000000006,200.90441131591797,False,0,False
+django__django-16333__r2,django__django-16333,2,K0,<15 min fix,True,True,False,False,False,0.16675335000000002,126.70215606689453,False,0,False
+pallets__flask-5014__r2,pallets__flask-5014,2,R2,<15 min fix,True,True,True,False,False,0.0839145,53.524253606796265,False,0,False
+pallets__flask-5014__r1,pallets__flask-5014,1,R2,<15 min fix,True,True,True,False,False,0.11776410000000001,80.53417587280273,False,0,False
+pydata__xarray-4695__r1,pydata__xarray-4695,1,FR,15 min - 1 hour,True,True,True,False,False,0.059363099999999995,40.48471403121948,False,0,False
+pylint-dev__pylint-6386__r2,pylint-dev__pylint-6386,2,K,15 min - 1 hour,True,False,True,False,False,0.1172754,88.57982039451599,True,0,False
+django__django-16333__r1,django__django-16333,1,K0,<15 min fix,True,True,False,False,False,0.21452415000000002,170.71070075035095,False,3,False
+pydata__xarray-6938__r1,pydata__xarray-6938,1,FR,15 min - 1 hour,False,False,True,False,False,0.0797745,64.60497903823853,False,0,False
+sympy__sympy-18199__r1,sympy__sympy-18199,1,E2,1-4 hours,False,False,False,False,False,0.05726595,49.24724459648132,False,0,False
+pydata__xarray-3305__r1,pydata__xarray-3305,1,K,15 min - 1 hour,True,True,False,False,False,0.0786219,69.74217176437378,False,0,False
+sphinx-doc__sphinx-9602__r2,sphinx-doc__sphinx-9602,2,RK,15 min - 1 hour,False,False,True,False,False,0.30614339999999995,175.99266028404236,False,0,False
+pallets__flask-5014__r2,pallets__flask-5014,2,K0,<15 min fix,True,True,False,False,False,0.049303349999999996,41.90260434150696,False,0,False
+django__django-12774__r2,django__django-12774,2,R,15 min - 1 hour,True,True,True,False,False,0.1209321,103.37441444396973,True,0,False
+django__django-16333__r1,django__django-16333,1,RK,<15 min fix,True,True,True,False,False,0.29013045000000004,225.1808762550354,False,3,False
+pydata__xarray-4695__r1,pydata__xarray-4695,1,E2,15 min - 1 hour,True,True,False,False,False,0.0638223,52.09224796295166,False,0,False
+pylint-dev__pylint-6386__r1,pylint-dev__pylint-6386,1,E2,15 min - 1 hour,False,False,False,False,False,0.07313655,59.4092743396759,False,0,False
+django__django-16333__r2,django__django-16333,2,FR,<15 min fix,True,True,True,False,False,0.14229435000000001,86.16511011123657,False,0,False
+pytest-dev__pytest-6202__r1,pytest-dev__pytest-6202,1,FR,<15 min fix,True,True,True,False,False,0.0738447,65.72597527503967,False,1,False
+astropy__astropy-7166__r2,astropy__astropy-7166,2,R2,<15 min fix,True,True,True,False,False,0.10392975000000002,82.36292886734009,False,0,False
+sphinx-doc__sphinx-9602__r2,sphinx-doc__sphinx-9602,2,K,15 min - 1 hour,False,False,False,False,False,0.260478,149.52357649803162,False,0,False
+astropy__astropy-14369__r2,astropy__astropy-14369,2,FR,1-4 hours,False,False,True,False,False,0.15001395,96.27182865142822,False,0,False
+matplotlib__matplotlib-24970__r1,matplotlib__matplotlib-24970,1,RK,15 min - 1 hour,False,True,True,False,False,0.11134350000000001,111.1815550327301,True,0,False
+django__django-10097__r1,django__django-10097,1,K,<15 min fix,True,True,True,False,False,0.12058815,105.59415125846863,True,0,False
+matplotlib__matplotlib-24026__r1,matplotlib__matplotlib-24026,1,R2,15 min - 1 hour,True,True,True,False,False,0.2407578,171.87475991249084,False,0,False
+django__django-7530__r1,django__django-7530,1,K,15 min - 1 hour,True,True,False,False,False,0.16316925000000004,124.42549467086792,False,1,False
+astropy__astropy-7166__r1,astropy__astropy-7166,1,R,<15 min fix,True,True,True,False,False,0.06563715,48.41479134559631,False,0,False
+pallets__flask-5014__r2,pallets__flask-5014,2,R,<15 min fix,True,True,True,False,False,0.0451512,33.137571811676025,False,0,False
+matplotlib__matplotlib-24970__r2,matplotlib__matplotlib-24970,2,RK,15 min - 1 hour,True,True,True,False,False,0.0949671,82.92387366294861,False,0,False
+pytest-dev__pytest-6202__r2,pytest-dev__pytest-6202,2,K0,<15 min fix,True,True,False,False,False,0.07112445,64.12237215042114,False,0,False
+pytest-dev__pytest-6202__r2,pytest-dev__pytest-6202,2,R2,<15 min fix,True,True,True,False,False,0.29352885,226.1085011959076,False,0,False
+matplotlib__matplotlib-20826__r1,matplotlib__matplotlib-20826,1,K0,15 min - 1 hour,False,False,False,False,False,0.22163475000000002,131.04098653793335,False,0,False
+matplotlib__matplotlib-23476__r2,matplotlib__matplotlib-23476,2,K0,<15 min fix,False,False,False,False,False,0.19885665,133.00627827644348,False,0,False
+django__django-13089__r2,django__django-13089,2,K,<15 min fix,True,True,False,False,False,0.0745536,61.67566967010498,False,1,False
+astropy__astropy-7166__r1,astropy__astropy-7166,1,R2,<15 min fix,True,True,True,False,False,0.08022045,67.96001863479614,False,0,False
+pylint-dev__pylint-6386__r2,pylint-dev__pylint-6386,2,FR,15 min - 1 hour,False,False,True,False,False,0.0754524,49.04291820526123,True,0,False
+pallets__flask-5014__r1,pallets__flask-5014,1,R,<15 min fix,True,True,True,False,False,0.0549858,38.62315249443054,False,0,False
+django__django-13089__r2,django__django-13089,2,K0,<15 min fix,True,True,False,False,False,0.0745536,61.67566967010498,False,1,False
+sympy__sympy-18199__r2,sympy__sympy-18199,2,E2,1-4 hours,False,False,False,False,False,0.053223000000000006,45.97846746444702,False,0,False
+pytest-dev__pytest-6202__r2,pytest-dev__pytest-6202,2,K,<15 min fix,True,True,False,False,False,0.07112445,64.12237215042114,False,0,False
+matplotlib__matplotlib-23476__r2,matplotlib__matplotlib-23476,2,RK,<15 min fix,False,False,True,False,False,0.31341015000000005,201.63701272010803,False,0,False
+django__django-13089__r1,django__django-13089,1,K,<15 min fix,True,True,False,False,False,0.08810385000000001,689.0324935913086,False,0,False
+pydata__xarray-4695__r2,pydata__xarray-4695,2,E2,15 min - 1 hour,True,True,False,False,False,0.0570222,50.077617168426514,False,0,False
+matplotlib__matplotlib-24026__r1,matplotlib__matplotlib-24026,1,K,15 min - 1 hour,True,True,False,False,False,0.0699906,60.63976240158081,False,0,False
+django__django-13089__r1,django__django-13089,1,R2,<15 min fix,True,True,True,False,False,0.11281785,81.54932165145874,False,0,False
+django__django-7530__r1,django__django-7530,1,RK,15 min - 1 hour,True,True,True,False,False,0.21382785000000004,162.02568197250366,False,1,False
+django__django-10097__r1,django__django-10097,1,RK,<15 min fix,True,True,True,False,False,0.13540305000000002,114.69303679466248,True,0,False
+matplotlib__matplotlib-24970__r1,matplotlib__matplotlib-24970,1,K0,15 min - 1 hour,True,True,True,False,False,0.1269516,116.70219349861145,True,0,False
+matplotlib__matplotlib-24026__r1,matplotlib__matplotlib-24026,1,FR,15 min - 1 hour,True,True,True,False,False,0.07956945,59.27986812591553,False,0,False
+pallets__flask-5014__r2,pallets__flask-5014,2,RK,<15 min fix,True,True,True,False,False,0.07427265,60.965590953826904,False,0,False
+pydata__xarray-4695__r1,pydata__xarray-4695,1,R,15 min - 1 hour,True,True,True,False,False,0.04999125,31.809885501861572,False,0,False
+matplotlib__matplotlib-24970__r2,matplotlib__matplotlib-24970,2,FR,15 min - 1 hour,True,True,True,False,False,0.06753165,62.71824932098389,False,0,False
+matplotlib__matplotlib-24026__r2,matplotlib__matplotlib-24026,2,FR,15 min - 1 hour,True,True,True,False,False,0.07354485,50.61474251747131,False,0,False
+django__django-12774__r1,django__django-12774,1,FR,15 min - 1 hour,True,True,True,False,False,0.08224440000000001,62.10820150375366,False,0,False
+pallets__flask-5014__r1,pallets__flask-5014,1,E2,<15 min fix,True,True,False,False,False,0.04454685,29.215525150299072,False,0,False
+django__django-10097__r2,django__django-10097,2,K,<15 min fix,True,True,True,False,False,0.14389965,95.5141487121582,True,0,False
+pallets__flask-5014__r1,pallets__flask-5014,1,K0,<15 min fix,True,True,False,False,False,0.04454685,29.21550488471985,False,0,False
+astropy__astropy-7166__r2,astropy__astropy-7166,2,K0,<15 min fix,True,True,False,False,False,0.0504552,46.69541263580322,False,0,False
+django__django-7530__r2,django__django-7530,2,E2,15 min - 1 hour,True,True,True,False,False,0.39972225000000006,273.8153519630432,False,3,False
+astropy__astropy-14369__r1,astropy__astropy-14369,1,E2,1-4 hours,False,False,False,False,False,0.12418995000000001,88.02480840682983,False,0,False
+pydata__xarray-4695__r2,pydata__xarray-4695,2,K0,15 min - 1 hour,True,True,False,False,False,0.0570222,50.07757043838501,False,0,False
+django__django-15380__r2,django__django-15380,2,R,<15 min fix,True,True,True,False,False,0.058471199999999994,43.83675718307495,False,0,False
+pydata__xarray-6938__r1,pydata__xarray-6938,1,R2,15 min - 1 hour,False,False,True,False,False,0.48158475,330.73021960258484,False,0,False
+astropy__astropy-7166__r2,astropy__astropy-7166,2,K,<15 min fix,True,True,False,False,False,0.0504552,46.69541263580322,False,0,False
+django__django-10097__r2,django__django-10097,2,FR,<15 min fix,True,True,True,False,False,0.1411056,103.00955605506897,True,0,False
+matplotlib__matplotlib-23476__r1,matplotlib__matplotlib-23476,1,R,<15 min fix,False,False,True,False,False,0.21571365000000003,141.516037940979,False,0,False
+pydata__xarray-4695__r2,pydata__xarray-4695,2,RK,15 min - 1 hour,True,True,True,False,False,0.06981885000000002,62.18133306503296,False,0,False
+django__django-12774__r2,django__django-12774,2,FR,15 min - 1 hour,True,True,True,False,False,0.1207899,104.09910869598389,True,0,False
+sphinx-doc__sphinx-9602__r1,sphinx-doc__sphinx-9602,1,K0,15 min - 1 hour,False,False,False,False,False,0.24124875,130.9121401309967,False,0,False
+django__django-16333__r2,django__django-16333,2,E2,<15 min fix,True,True,False,False,False,0.16675335000000002,129.54355382919312,False,0,False
+sympy__sympy-18199__r2,sympy__sympy-18199,2,R,1-4 hours,False,False,True,False,False,0.057921450000000006,46.1929247379303,False,0,False
+matplotlib__matplotlib-23476__r2,matplotlib__matplotlib-23476,2,R2,<15 min fix,False,False,True,False,False,0.35627145000000005,227.41550731658936,False,0,False
+django__django-16333__r1,django__django-16333,1,E2,<15 min fix,True,True,True,False,False,0.443997,322.9952485561371,False,3,False
+pydata__xarray-4695__r1,pydata__xarray-4695,1,R2,15 min - 1 hour,True,True,True,False,False,0.11427375,72.09429550170898,False,0,False
+django__django-16333__r1,django__django-16333,1,FR,<15 min fix,True,True,True,False,False,0.07965810000000001,63.90057587623596,False,3,False
+sympy__sympy-18199__r2,sympy__sympy-18199,2,K,1-4 hours,False,False,False,False,False,0.053223000000000006,45.97843647003174,False,0,False
+django__django-15380__r1,django__django-15380,1,E2,<15 min fix,True,True,False,False,False,0.11419874999999999,90.15163707733154,False,0,False
+django__django-10097__r2,django__django-10097,2,K0,<15 min fix,True,True,True,False,False,0.1057206,81.62349438667297,True,0,False
+django__django-10097__r1,django__django-10097,1,R,<15 min fix,True,True,True,False,False,0.16361835,111.69436740875244,True,0,False
+sympy__sympy-18199__r1,sympy__sympy-18199,1,R,1-4 hours,False,False,True,False,False,0.0948558,67.55052757263184,False,0,False
+pytest-dev__pytest-6202__r1,pytest-dev__pytest-6202,1,E2,<15 min fix,True,True,True,False,False,0.12253485,110.20019721984863,False,1,False
+matplotlib__matplotlib-24026__r2,matplotlib__matplotlib-24026,2,K0,15 min - 1 hour,True,True,False,False,False,0.071886,51.9651243686676,False,0,False
+django__django-10097__r1,django__django-10097,1,K0,<15 min fix,True,True,True,False,False,0.10238955,92.60119843482971,True,0,False
+astropy__astropy-7166__r1,astropy__astropy-7166,1,RK,<15 min fix,True,True,True,False,False,0.08529885000000001,77.84276580810547,False,0,False
+matplotlib__matplotlib-20826__r1,matplotlib__matplotlib-20826,1,FR,15 min - 1 hour,False,False,True,False,False,0.42919965000000004,252.06769514083862,False,0,False
+django__django-12774__r2,django__django-12774,2,K,15 min - 1 hour,True,True,True,False,False,0.1656531,154.25712966918945,True,0,False
+django__django-15380__r2,django__django-15380,2,RK,<15 min fix,True,True,True,False,False,0.21771690000000002,165.52330708503723,False,0,False
+pydata__xarray-3305__r1,pydata__xarray-3305,1,R2,15 min - 1 hour,True,True,True,False,False,0.16421850000000002,119.67678666114807,False,0,False
+pylint-dev__pylint-6386__r2,pylint-dev__pylint-6386,2,R,15 min - 1 hour,True,False,True,False,False,0.0690009,46.85023784637451,True,0,False
+django__django-16333__r2,django__django-16333,2,RK,<15 min fix,True,True,True,False,False,0.189282,143.78026628494263,False,0,False
+pydata__xarray-6938__r1,pydata__xarray-6938,1,R,15 min - 1 hour,True,False,True,False,False,0.16256835,125.84668040275574,False,0,False
+pylint-dev__pylint-6386__r1,pylint-dev__pylint-6386,1,R,15 min - 1 hour,True,False,True,False,False,0.1177095,82.50695705413818,False,0,False
+django__django-12774__r2,django__django-12774,2,RK,15 min - 1 hour,True,True,True,False,False,0.16817069999999998,155.503178358078,True,0,False
+pydata__xarray-4695__r1,pydata__xarray-4695,1,RK,15 min - 1 hour,True,True,True,False,False,0.08639985,71.37819695472717,False,0,False
+matplotlib__matplotlib-24026__r1,matplotlib__matplotlib-24026,1,RK,15 min - 1 hour,True,True,True,False,False,0.23779575000000003,185.2274148464203,False,0,False
+django__django-16333__r1,django__django-16333,1,K,<15 min fix,True,True,False,False,False,0.21452415000000002,170.71070075035095,False,3,False
+matplotlib__matplotlib-24026__r2,matplotlib__matplotlib-24026,2,R,15 min - 1 hour,True,True,True,False,False,0.13904805,98.57481813430786,False,0,False
+django__django-16333__r1,django__django-16333,1,R2,<15 min fix,True,True,True,False,False,0.15460155,122.9110336303711,False,3,False
+django__django-13089__r2,django__django-13089,2,E2,<15 min fix,True,True,True,False,False,0.10349085,89.38709735870361,False,1,False
+astropy__astropy-14369__r1,astropy__astropy-14369,1,K,1-4 hours,False,False,False,False,False,0.12418995000000001,83.96140098571777,False,0,False
+matplotlib__matplotlib-20826__r1,matplotlib__matplotlib-20826,1,RK,15 min - 1 hour,False,False,True,False,False,0.36500265,231.46234464645386,False,0,False
+django__django-13089__r2,django__django-13089,2,R2,<15 min fix,True,True,True,False,False,0.1589022,128.19345426559448,False,1,False
+django__django-12774__r2,django__django-12774,2,K0,15 min - 1 hour,True,True,True,False,False,0.19697399999999998,175.95104312896729,True,0,False
+pallets__flask-5014__r2,pallets__flask-5014,2,E2,<15 min fix,True,True,False,False,False,0.049303349999999996,41.9026985168457,False,0,False
+pydata__xarray-4695__r1,pydata__xarray-4695,1,K0,15 min - 1 hour,True,True,False,False,False,0.0638223,52.09221863746643,False,0,False
+astropy__astropy-14369__r1,astropy__astropy-14369,1,RK,1-4 hours,False,False,True,False,False,0.17763284999999998,119.10661768913269,False,0,False
+django__django-15380__r1,django__django-15380,1,K,<15 min fix,True,True,False,False,False,0.11419874999999999,88.52923226356506,False,0,False
+matplotlib__matplotlib-24970__r2,matplotlib__matplotlib-24970,2,R2,15 min - 1 hour,False,True,True,False,False,0.09841635,81.58282852172852,False,0,False
+pydata__xarray-3305__r2,pydata__xarray-3305,2,E2,15 min - 1 hour,True,True,False,False,False,0.07686404999999999,67.48256540298462,False,0,False
+matplotlib__matplotlib-20826__r2,matplotlib__matplotlib-20826,2,R2,15 min - 1 hour,False,True,True,False,False,0.44552519999999995,271.88517689704895,False,0,False
+astropy__astropy-14369__r1,astropy__astropy-14369,1,K0,1-4 hours,False,False,False,False,False,0.12418995000000001,83.96140098571777,False,0,False
+matplotlib__matplotlib-20826__r1,matplotlib__matplotlib-20826,1,K,15 min - 1 hour,False,False,False,False,False,0.22163475000000002,131.04098653793335,False,0,False
+astropy__astropy-7166__r1,astropy__astropy-7166,1,K0,<15 min fix,True,True,False,False,False,0.0582414,55.35537362098694,False,0,False
+django__django-12774__r1,django__django-12774,1,K,15 min - 1 hour,True,True,False,False,False,0.11164035,100.29827046394348,False,0,False
+matplotlib__matplotlib-24970__r2,matplotlib__matplotlib-24970,2,R,15 min - 1 hour,True,True,True,False,False,0.05042565,44.5111026763916,False,0,False
+django__django-10097__r2,django__django-10097,2,R2,<15 min fix,True,True,True,False,False,0.1076043,74.9490294456482,True,0,False
+matplotlib__matplotlib-24026__r1,matplotlib__matplotlib-24026,1,R,15 min - 1 hour,True,True,True,False,False,0.24232155000000002,173.1395981311798,False,0,False
+pylint-dev__pylint-6386__r2,pylint-dev__pylint-6386,2,R2,15 min - 1 hour,True,False,True,False,False,0.12114675000000001,84.85332202911377,True,0,False
+pytest-dev__pytest-6202__r1,pytest-dev__pytest-6202,1,RK,<15 min fix,True,True,True,False,False,0.1290426,114.84417414665222,False,1,False
+django__django-10097__r1,django__django-10097,1,R2,<15 min fix,True,True,True,False,False,0.21619035000000003,153.28926753997803,True,0,False
+pytest-dev__pytest-6202__r2,pytest-dev__pytest-6202,2,FR,<15 min fix,True,True,True,False,False,0.06703049999999999,658.2542843818665,False,0,False
+matplotlib__matplotlib-23476__r1,matplotlib__matplotlib-23476,1,RK,<15 min fix,False,False,True,False,False,0.28386585000000003,804.0852138996124,False,0,False

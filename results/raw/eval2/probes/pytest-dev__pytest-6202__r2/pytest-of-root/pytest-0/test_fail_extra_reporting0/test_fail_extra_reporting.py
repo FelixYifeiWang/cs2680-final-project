@@ -1,0 +1,1 @@
+def test_this(): assert 0, 'this_failed' * 100

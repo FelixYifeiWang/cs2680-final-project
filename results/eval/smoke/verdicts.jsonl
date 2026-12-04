@@ -1,0 +1,6 @@
+{"instance_id": "psf__requests-1142", "patch_sha": "c6285827736e19998b9b32ad29d878a4efb445fdf7ba633ff428b32bfbed5da6", "resolved": null, "run_id": "smoke-20261203-022143-s0", "status": "error"}
+{"instance_id": "psf__requests-1142", "patch_sha": "dad669482120e81bc1be3ac19de017a4da7146dd48887f5961511792f6914634", "resolved": null, "run_id": "smoke-20261203-022143-s1", "status": "error"}
+{"instance_id": "psf__requests-1142", "patch_sha": "f2517ce5fa1307f1c0bb903b2661a8d259ca6b0ab5e890a5eeb2607c355af91d", "resolved": null, "run_id": "smoke-20261203-022143-s2", "status": "error"}
+{"instance_id": "psf__requests-1142", "patch_sha": "c6285827736e19998b9b32ad29d878a4efb445fdf7ba633ff428b32bfbed5da6", "resolved": true, "run_id": "smoke-20261203-022229-s0", "status": "graded"}
+{"instance_id": "psf__requests-1142", "patch_sha": "dad669482120e81bc1be3ac19de017a4da7146dd48887f5961511792f6914634", "resolved": true, "run_id": "smoke-20261203-022229-s1", "status": "graded"}
+{"instance_id": "psf__requests-1142", "patch_sha": "f2517ce5fa1307f1c0bb903b2661a8d259ca6b0ab5e890a5eeb2607c355af91d", "resolved": true, "run_id": "smoke-20261203-022229-s2", "status": "graded"}

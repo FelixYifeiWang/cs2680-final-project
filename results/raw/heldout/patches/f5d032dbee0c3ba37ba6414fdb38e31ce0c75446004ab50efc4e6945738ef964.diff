@@ -1,0 +1,155 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..8e07a8d6 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -218,19 +218,95 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+                     self.visit_module(frame)
+ 
+             current = frame.locals_type[node.name]
+-            values = set(node.infer())
++            values = self._inferred_or_annotated_values(node)
+             frame.locals_type[node.name] = list(set(current) | values)
+         except astroid.InferenceError:
+             pass
+ 
+     @staticmethod
+-    def handle_assignattr_type(node, parent):
++    def _get_annotation_from_definition(definition):
++        """Return the annotation associated with a definition node."""
++        parent = definition.parent
++        if isinstance(parent, astroid.AnnAssign):
++            return parent.annotation
++        if not isinstance(parent, astroid.Arguments):
++            return None
++
++        annotated_args = list(getattr(parent, "posonlyargs", [])) + list(parent.args)
++        annotations = list(getattr(parent, "posonlyargs_annotations", [])) + list(
++            parent.annotations
++        )
++        for arg, annotation in zip(annotated_args, annotations):
++            if arg is definition and annotation is not None:
++                return annotation
++
++        if parent.vararg == definition.name:
++            return parent.varargannotation
++
++        for arg, annotation in zip(parent.kwonlyargs, parent.kwonlyargs_annotations):
++            if arg is definition and annotation is not None:
++                return annotation
++
++        if parent.kwarg is definition.name:
++            return parent.kwargannotation
++        return None
++
++    @classmethod
++    def _get_annotation_for_name(cls, node):
++        """Return the annotation for a name, if one exists."""
++        if not isinstance(node, (astroid.Name, astroid.AssignName)):
++            return None
++        if isinstance(node.parent, astroid.AnnAssign):
++            return node.parent.annotation
++        try:
++            _scope, definitions = node.lookup(node.name)
++        except astroid.NotFoundError:
++            return None
++        for definition in definitions:
++            annotation = cls._get_annotation_from_definition(definition)
++            if annotation is not None:
++                return annotation
++        return None
++
++    @classmethod
++    def _inferred_or_annotated_values(cls, node):
++        """Return inferred values, preferring annotations when present."""
++        annotation = cls._get_annotation_for_name(node)
++        if annotation is not None:
++            try:
++                values = {
++                    value
++                    for value in annotation.infer()
++                    if value is not astroid.Uninferable
++                    and getattr(value, "pytype", lambda: None)() != "builtins.NoneType"
++                }
++            except astroid.InferenceError:
++                values = set()
++            if values:
++                return values
++            inferred_values = set()
++            for name in annotation.nodes_of_class(astroid.Name):
++                try:
++                    inferred_values.update(
++                        value
++                        for value in name.infer()
++                        if value is not astroid.Uninferable
++                        and getattr(value, "pytype", lambda: None)() != "builtins.NoneType"
++                    )
++                except astroid.InferenceError:
++                    continue
++            if inferred_values:
++                return inferred_values
++        return set(node.infer())
++
++    @classmethod
++    def handle_assignattr_type(cls, node, parent):
+         """handle an astroid.assignattr node
+ 
+         handle instance_attrs_type
+         """
+         try:
+-            values = set(node.infer())
++            values = cls._inferred_or_annotated_values(node.parent.value)
+             current = set(parent.instance_attrs_type[node.attrname])
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:
+diff --git a/pylint/pyreverse/writer.py b/pylint/pyreverse/writer.py
+index 0d80bb9c..b46bce05 100644
+--- a/pylint/pyreverse/writer.py
++++ b/pylint/pyreverse/writer.py
+@@ -31,6 +31,23 @@ class DiagramWriter:
+         self.pkg_edges, self.inh_edges, self.imp_edges, self.association_edges = styles
+         self.printer = None  # defined in set_printer
+ 
++    @staticmethod
++    def _get_method_arguments(func):
++        """Return a list of formatted method arguments."""
++        arguments = list(getattr(func.args, "posonlyargs", [])) + list(func.args.args)
++        annotations = list(getattr(func.args, "posonlyargs_annotations", [])) + list(
++            func.args.annotations
++        )
++        formatted = []
++        for arg, annotation in zip(arguments, annotations):
++            if arg.name == "self":
++                continue
++            if annotation is None:
++                formatted.append(arg.name)
++            else:
++                formatted.append(f"{arg.name} : {annotation.as_string()}")
++        return formatted
++
+     def write(self, diadefs):
+         """write files for <project> according to <diadefs>"""
+         for diagram in diadefs:
+@@ -134,10 +151,7 @@ class DotWriter(DiagramWriter):
+         if not self.config.only_classnames:
+             label = r"{}|{}\l|".format(label, r"\l".join(obj.attrs))
+             for func in obj.methods:
+-                if func.args.args:
+-                    args = [arg.name for arg in func.args.args if arg.name != "self"]
+-                else:
+-                    args = []
++                args = self._get_method_arguments(func)
+                 label = r"{}{}({})\l".format(label, func.name, ", ".join(args))
+             label = "{%s}" % label
+         if is_exception(obj.node):
+@@ -199,7 +213,10 @@ class VCGWriter(DiagramWriter):
+             shape = "box"
+         if not self.config.only_classnames:
+             attrs = obj.attrs
+-            methods = [func.name for func in obj.methods]
++            methods = [
++                f"{func.name}({', '.join(self._get_method_arguments(func))})"
++                for func in obj.methods
++            ]
+             # box width for UML like diagram
+             maxlen = max(len(name) for name in [obj.title] + methods + attrs)
+             line = "_" * (maxlen + 2)

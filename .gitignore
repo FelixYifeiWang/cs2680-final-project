@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+keys.env
+# Agent trajectories are committed as compressed tarballs in results/archive/, not as loose files.
+results/raw/*/traj/
+# Harness test logs carry evaluation-test details: kept on the run host and locally, never in the repository.
+results/eval/*/logs/

@@ -1,0 +1,65 @@
+diff --git a/src/_pytest/mark/expression.py b/src/_pytest/mark/expression.py
+index 04c73411a..86b455431 100644
+--- a/src/_pytest/mark/expression.py
++++ b/src/_pytest/mark/expression.py
+@@ -18,6 +18,7 @@ The semantics are:
+ import ast
+ import enum
+ import re
++import sys
+ import types
+ from typing import Callable
+ from typing import Iterator
+@@ -129,7 +130,7 @@ class Scanner:
+ 
+ def expression(s: Scanner) -> ast.Expression:
+     if s.accept(TokenType.EOF):
+-        ret = ast.NameConstant(False)  # type: ast.expr
++        ret = ast.Constant(False)  # type: ast.expr
+     else:
+         ret = expr(s)
+         s.accept(TokenType.EOF, reject=True)
+@@ -161,26 +162,18 @@ def not_expr(s: Scanner) -> ast.expr:
+         return ret
+     ident = s.accept(TokenType.IDENT)
+     if ident:
+-        return ast.Name(ident.value, ast.Load())
++        if hasattr(sys, "gettotalrefcount") and ident.value in {"True", "False", "None"}:
++            raise ParseError(
++                ident.pos + 1, 'unexpected Python constant "{}"'.format(ident.value)
++            )
++        return ast.Call(
++            ast.Name("__pytest_match__", ast.Load()),
++            [ast.Constant(ident.value)],
++            [],
++        )
+     s.reject((TokenType.NOT, TokenType.LPAREN, TokenType.IDENT))
+ 
+ 
+-class MatcherAdapter(Mapping[str, bool]):
+-    """Adapts a matcher function to a locals mapping as required by eval()."""
+-
+-    def __init__(self, matcher: Callable[[str], bool]) -> None:
+-        self.matcher = matcher
+-
+-    def __getitem__(self, key: str) -> bool:
+-        return self.matcher(key)
+-
+-    def __iter__(self) -> Iterator[str]:
+-        raise NotImplementedError()
+-
+-    def __len__(self) -> int:
+-        raise NotImplementedError()
+-
+-
+ class Expression:
+     """A compiled match expression as used by -k and -m.
+ 
+@@ -213,6 +206,6 @@ class Expression:
+         Returns whether the expression matches or not.
+         """
+         ret = eval(
+-            self.code, {"__builtins__": {}}, MatcherAdapter(matcher)
++            self.code, {"__builtins__": {}, "__pytest_match__": matcher}, {}
+         )  # type: bool
+         return ret

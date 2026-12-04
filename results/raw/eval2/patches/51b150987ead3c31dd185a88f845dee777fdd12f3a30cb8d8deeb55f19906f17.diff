@@ -1,0 +1,130 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 802fd3c997..a8b1b1430f 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -681,6 +681,9 @@ class _AxesBase(martist.Artist):
+                         rcParams['ytick.major.right']),
+             which='major')
+ 
++        self.xaxis._store_default_tick_visibility()
++        self.yaxis._store_default_tick_visibility()
++
+     def __getstate__(self):
+         # The renderer should be re-created by the figure, and then cached at
+         # that point.
+diff --git a/lib/matplotlib/axes/_subplots.py b/lib/matplotlib/axes/_subplots.py
+index f92d08440e..7ab5d408a2 100644
+--- a/lib/matplotlib/axes/_subplots.py
++++ b/lib/matplotlib/axes/_subplots.py
+@@ -127,6 +127,7 @@ class SubplotBase:
+             self.xaxis.set_tick_params(which="both", labelbottom=False)
+             if self.xaxis.offsetText.get_position()[1] == 0:
+                 self.xaxis.offsetText.set_visible(False)
++        self.xaxis._store_default_tick_visibility()
+ 
+     def _label_outer_yaxis(self):
+         ss = self.get_subplotspec()
+@@ -143,6 +144,7 @@ class SubplotBase:
+             self.yaxis.set_tick_params(which="both", labelright=False)
+             if self.yaxis.offsetText.get_position()[0] == 1:
+                 self.yaxis.offsetText.set_visible(False)
++        self.yaxis._store_default_tick_visibility()
+ 
+     def _make_twin_axes(self, *args, **kwargs):
+         """Make a twinx axes of self. This is used for twinx and twiny."""
+diff --git a/lib/matplotlib/axis.py b/lib/matplotlib/axis.py
+index 887cf97ef1..16133303e6 100644
+--- a/lib/matplotlib/axis.py
++++ b/lib/matplotlib/axis.py
+@@ -785,6 +785,13 @@ class Axis(martist.Artist):
+                 mpl.rcParams['axes.grid'] and
+                 mpl.rcParams['axes.grid.which'] in ('both', 'minor'))
+ 
++    def _store_default_tick_visibility(self):
++        vis_keys = ['tick1On', 'tick2On', 'label1On', 'label2On']
++        self._default_major_tick_kw = {
++            k: v for k, v in self._major_tick_kw.items() if k in vis_keys}
++        self._default_minor_tick_kw = {
++            k: v for k, v in self._minor_tick_kw.items() if k in vis_keys}
++
+     def clear(self):
+         """
+         Clear the axis.
+@@ -806,8 +813,21 @@ class Axis(martist.Artist):
+         # Clear the callback registry for this axis, or it may "leak"
+         self.callbacks = cbook.CallbackRegistry()
+ 
++        major_tick_kw = getattr(self, '_default_major_tick_kw', None)
++        if major_tick_kw is None:
++            major_tick_kw = {k: v for k, v in self._major_tick_kw.items()
++                             if k in ['tick1On', 'tick2On', 'label1On',
++                                      'label2On']}
++        minor_tick_kw = getattr(self, '_default_minor_tick_kw', None)
++        if minor_tick_kw is None:
++            minor_tick_kw = {k: v for k, v in self._minor_tick_kw.items()
++                             if k in ['tick1On', 'tick2On', 'label1On',
++                                      'label2On']}
++
+         self._reset_major_tick_kw()
++        self._major_tick_kw.update(major_tick_kw)
+         self._reset_minor_tick_kw()
++        self._minor_tick_kw.update(minor_tick_kw)
+         self.reset_ticks()
+ 
+         self.converter = None
+@@ -2191,6 +2211,7 @@ class XAxis(Axis):
+         else:
+             assert False, "unhandled parameter not caught by _check_in_list"
+         self.stale = True
++        self._store_default_tick_visibility()
+ 
+     def tick_top(self):
+         """
+@@ -2203,6 +2224,7 @@ class XAxis(Axis):
+         self.set_ticks_position('top')
+         # If labels were turned off before this was called, leave them off.
+         self.set_tick_params(which='both', labeltop=label)
++        self._store_default_tick_visibility()
+ 
+     def tick_bottom(self):
+         """
+@@ -2215,6 +2237,7 @@ class XAxis(Axis):
+         self.set_ticks_position('bottom')
+         # If labels were turned off before this was called, leave them off.
+         self.set_tick_params(which='both', labelbottom=label)
++        self._store_default_tick_visibility()
+ 
+     def get_ticks_position(self):
+         """
+@@ -2397,6 +2420,7 @@ class YAxis(Axis):
+         self.offsetText.set_ha(position)
+         self.offsetText.set_position((x, y))
+         self.stale = True
++        self._store_default_tick_visibility()
+ 
+     def get_text_widths(self, renderer):
+         bbox, bbox2 = self.get_ticklabel_extents(renderer)
+@@ -2451,6 +2475,7 @@ class YAxis(Axis):
+         else:
+             assert False, "unhandled parameter not caught by _check_in_list"
+         self.stale = True
++        self._store_default_tick_visibility()
+ 
+     def tick_right(self):
+         """
+@@ -2464,6 +2489,7 @@ class YAxis(Axis):
+         # if labels were turned off before this was called
+         # leave them off
+         self.set_tick_params(which='both', labelright=label)
++        self._store_default_tick_visibility()
+ 
+     def tick_left(self):
+         """
+@@ -2477,6 +2503,7 @@ class YAxis(Axis):
+         # if labels were turned off before this was called
+         # leave them off
+         self.set_tick_params(which='both', labelleft=label)
++        self._store_default_tick_visibility()
+ 
+     def get_ticks_position(self):
+         """

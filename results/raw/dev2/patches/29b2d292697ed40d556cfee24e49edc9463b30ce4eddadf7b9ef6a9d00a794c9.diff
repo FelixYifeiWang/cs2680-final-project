@@ -1,0 +1,91 @@
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 30a5fd175..1fd6a933d 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -112,11 +112,23 @@ def _regex_transformer(value: str) -> Pattern[str]:
+ 
+ 
+ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+-    """Transforms a comma separated list of regular expressions."""
+-    patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
+-        patterns.append(_regex_transformer(pattern))
+-    return patterns
++    """Transforms a comma separated list of regular expressions.
++
++    If splitting on commas produces invalid regular expressions, fall back to
++    treating the entire value as a single regular expression. This allows
++    regexes containing commas, such as quantifiers, to be configured without
++    requiring extra quoting.
++    """
++    patterns = _csv_transformer(value)
++    try:
++        return [_regex_transformer(pattern) for pattern in patterns]
++    except argparse.ArgumentTypeError as exc:
++        if len(patterns) > 1:
++            try:
++                return [_regex_transformer(value)]
++            except argparse.ArgumentTypeError:
++                raise exc
++        raise
+ 
+ 
+ def _regexp_paths_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+diff --git a/pylint/config/utils.py b/pylint/config/utils.py
+index 91e4ff86f..a37e67a1b 100644
+--- a/pylint/config/utils.py
++++ b/pylint/config/utils.py
+@@ -6,6 +6,8 @@
+ 
+ from __future__ import annotations
+ 
++import csv
++import io
+ import re
+ from collections.abc import Callable, Sequence
+ from pathlib import Path
+@@ -134,7 +136,11 @@ def _convert_option_to_argument(
+ def _parse_rich_type_value(value: Any) -> str:
+     """Parse rich (toml) types into strings."""
+     if isinstance(value, (list, tuple)):
+-        return ",".join(_parse_rich_type_value(i) for i in value)
++        stream = io.StringIO()
++        writer = csv.writer(stream)
++        writer.writerow(_parse_rich_type_value(i) for i in value)
++        return stream.getvalue().strip()
++
+     if isinstance(value, re.Pattern):
+         return str(value.pattern)
+     if isinstance(value, dict):
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..aded3ab89 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -15,6 +15,7 @@ except ImportError:  # isort < 5
+     HAS_ISORT_5 = False
+ 
+ import argparse
++import csv
+ import codecs
+ import os
+ import re
+@@ -229,7 +230,18 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    if not string:
++        return []
++    try:
++        return [
++            word.strip()
++            for word in next(csv.reader([string], delimiter=sep, skipinitialspace=True))
++            if word.strip()
++        ]
++    except csv.Error as exc:
++        raise argparse.ArgumentTypeError(
++            f"Invalid separated value list: {string}"
++        ) from exc
+ 
+ 
+ def _unquote(string: str) -> str:

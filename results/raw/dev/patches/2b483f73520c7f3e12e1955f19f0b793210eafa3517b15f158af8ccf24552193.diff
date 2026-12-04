@@ -1,0 +1,37 @@
+diff --git a/src/_pytest/mark/expression.py b/src/_pytest/mark/expression.py
+index 04c73411a..4c2018373 100644
+--- a/src/_pytest/mark/expression.py
++++ b/src/_pytest/mark/expression.py
+@@ -152,6 +152,15 @@ def and_expr(s: Scanner) -> ast.expr:
+     return ret
+ 
+ 
++# Python's compiler rejects these names in Name nodes on debug builds.
++_SAFE_NAMES = {
++    "True": "@pytest_true",
++    "False": "@pytest_false",
++    "None": "@pytest_none",
++}
++_REVERSE_SAFE_NAMES = {value: key for key, value in _SAFE_NAMES.items()}
++
++
+ def not_expr(s: Scanner) -> ast.expr:
+     if s.accept(TokenType.NOT):
+         return ast.UnaryOp(ast.Not(), not_expr(s))
+@@ -161,7 +170,7 @@ def not_expr(s: Scanner) -> ast.expr:
+         return ret
+     ident = s.accept(TokenType.IDENT)
+     if ident:
+-        return ast.Name(ident.value, ast.Load())
++        return ast.Name(_SAFE_NAMES.get(ident.value, ident.value), ast.Load())
+     s.reject((TokenType.NOT, TokenType.LPAREN, TokenType.IDENT))
+ 
+ 
+@@ -172,6 +181,7 @@ class MatcherAdapter(Mapping[str, bool]):
+         self.matcher = matcher
+ 
+     def __getitem__(self, key: str) -> bool:
++        key = _REVERSE_SAFE_NAMES.get(key, key)
+         return self.matcher(key)
+ 
+     def __iter__(self) -> Iterator[str]:

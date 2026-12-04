@@ -1,0 +1,138 @@
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 30a5fd175..3a2e24f65 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -112,10 +112,21 @@ def _regex_transformer(value: str) -> Pattern[str]:
+ 
+ 
+ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+-    """Transforms a comma separated list of regular expressions."""
++    """Transforms a comma separated list of regular expressions.
++
++    If splitting on commas yields an invalid regular expression, fall back to
++    treating the full value as a single regular expression. This allows
++    patterns containing commas to be expressed directly.
++    """
+     patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
+-        patterns.append(_regex_transformer(pattern))
++    try:
++        for pattern in _csv_transformer(value):
++            patterns.append(_regex_transformer(pattern))
++    except argparse.ArgumentTypeError as exc:
++        try:
++            return [_regex_transformer(value)]
++        except argparse.ArgumentTypeError:
++            raise exc from None
+     return patterns
+ 
+ 
+diff --git a/pylint/config/utils.py b/pylint/config/utils.py
+index 91e4ff86f..3e8383ad0 100644
+--- a/pylint/config/utils.py
++++ b/pylint/config/utils.py
+@@ -134,7 +134,7 @@ def _convert_option_to_argument(
+ def _parse_rich_type_value(value: Any) -> str:
+     """Parse rich (toml) types into strings."""
+     if isinstance(value, (list, tuple)):
+-        return ",".join(_parse_rich_type_value(i) for i in value)
++        return ",".join(utils._escape_csv(_parse_rich_type_value(i)) for i in value)
+     if isinstance(value, re.Pattern):
+         return str(value.pattern)
+     if isinstance(value, dict):
+diff --git a/pylint/utils/__init__.py b/pylint/utils/__init__.py
+index 61833a598..22108e82c 100644
+--- a/pylint/utils/__init__.py
++++ b/pylint/utils/__init__.py
+@@ -14,6 +14,7 @@ from pylint.utils.utils import (
+     HAS_ISORT_5,
+     IsortDriver,
+     _check_csv,
++    _escape_csv,
+     _splitstrip,
+     _unquote,
+     decoding_stream,
+@@ -32,6 +33,7 @@ __all__ = [
+     "HAS_ISORT_5",
+     "IsortDriver",
+     "_check_csv",
++    "_escape_csv",
+     "_splitstrip",
+     "_unquote",
+     "decoding_stream",
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..7df2da754 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -210,8 +210,10 @@ def register_plugins(linter: PyLinter, directory: str) -> None:
+ 
+ 
+ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+-    """Return a list of stripped string by splitting the string given as
+-    argument on `sep` (',' by default), empty strings are discarded.
++    """Return a list of stripped strings split on `sep`.
++
++    A separator can be escaped with a backslash so it stays part of the
++    current field. Empty strings are discarded.
+ 
+     >>> _splitstrip('a, b, c   ,  4,,')
+     ['a', 'b', 'c', '4']
+@@ -219,6 +221,8 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     ['a']
+     >>> _splitstrip('a,\nb,\nc,')
+     ['a', 'b', 'c']
++    >>> _splitstrip(r'a\,b,c')
++    ['a,b', 'c']
+ 
+     :type string: str or unicode
+     :param string: a csv line
+@@ -229,7 +233,37 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    if not string:
++        return []
++
++    words: list[str] = []
++    current: list[str] = []
++    index = 0
++    while index < len(string):
++        char = string[index]
++        if char == "\\" and index + 1 < len(string) and string[index + 1] == sep:
++            current.append(sep)
++            index += 2
++            continue
++        if char == sep:
++            word = "".join(current).strip()
++            if word:
++                words.append(word)
++            current = []
++            index += 1
++            continue
++        current.append(char)
++        index += 1
++
++    word = "".join(current).strip()
++    if word:
++        words.append(word)
++    return words
++
++
++def _escape_csv(string: str, sep: str = ",") -> str:
++    """Escape separators in a string so it can round-trip through CSV parsing."""
++    return string.replace(sep, f"\\{sep}")
+ 
+ 
+ def _unquote(string: str) -> str:
+@@ -268,7 +302,9 @@ def _format_option_value(optdict: OptionDict, value: Any) -> str:
+     if optdict.get("type", None) == "py_version":
+         value = ".".join(str(item) for item in value)
+     elif isinstance(value, (list, tuple)):
+-        value = ",".join(_format_option_value(optdict, item) for item in value)
++        value = ",".join(
++            _escape_csv(_format_option_value(optdict, item)) for item in value
++        )
+     elif isinstance(value, dict):
+         value = ",".join(f"{k}:{v}" for k, v in value.items())
+     elif hasattr(value, "match"):  # optdict.get('type') == 'regexp'

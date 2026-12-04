@@ -1,0 +1,99 @@
+diff --git a/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py b/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
+index a15248c38..b579c67e5 100644
+--- a/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
++++ b/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
+@@ -1,23 +1,26 @@
+ # Licensed under a 3-clause BSD style license - see LICENSE.rst
+ """
+-Contains the transformation functions for getting to/from ITRS, TEME, GCRS, and CIRS.
+-These are distinct from the ICRS and AltAz functions because they are just
+-rotations without aberration corrections or offsets.
++Contains the transformation functions for getting to/from ITRS, TEME, GCRS,
++CIRS, and the observed frames. These are distinct from the ICRS transforms
++because they are just rotations without aberration corrections or offsets.
+ """
+ 
+ import numpy as np
+ import erfa
+ 
++from astropy import units as u
+ from astropy.coordinates.baseframe import frame_transform_graph
+ from astropy.coordinates.transformations import FunctionTransformWithFiniteDifference
+-from astropy.coordinates.matrix_utilities import matrix_transpose
++from astropy.coordinates.matrix_utilities import matrix_transpose, rotation_matrix
+ 
+ from .icrs import ICRS
+ from .gcrs import GCRS, PrecessedGeocentric
+ from .cirs import CIRS
++from .altaz import AltAz
++from .hadec import HADec
+ from .itrs import ITRS
+ from .equatorial import TEME, TETE
+-from .utils import get_polar_motion, get_jd12, EARTH_CENTER
++from .utils import get_polar_motion, get_jd12, EARTH_CENTER, PIOVER2
+ 
+ # # first define helper functions
+ 
+@@ -61,6 +64,62 @@ def cirs_to_itrs_mat(time):
+     return erfa.c2tcio(np.eye(3), era, pmmat)
+ 
+ 
++def itrs_to_observed_mat(observed_frame):
++    lon, lat, _height = observed_frame.location.to_geodetic('WGS84')
++    elong = lon.to_value(u.radian)
++
++    if isinstance(observed_frame, AltAz):
++        elat = lat.to_value(u.radian)
++        # AltAz frame is left handed.
++        minus_x = np.eye(3)
++        minus_x[0][0] = -1.0
++        mat = (minus_x
++               @ rotation_matrix(PIOVER2 - elat, 'y', unit=u.radian)
++               @ rotation_matrix(elong, 'z', unit=u.radian))
++    else:
++        # HADec frame is left handed.
++        minus_y = np.eye(3)
++        minus_y[1][1] = -1.0
++        mat = (minus_y
++               @ rotation_matrix(elong, 'z', unit=u.radian))
++    return mat
++
++
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ITRS, AltAz)
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ITRS, HADec)
++def itrs_to_observed(itrs_coo, observed_frame):
++    # For refraction-enabled observed frames, use the existing CIRS-based path
++    # so the atmospheric model is preserved.
++    if np.any(observed_frame.pressure != 0 * u.hPa):
++        cirs_frame = CIRS(obstime=observed_frame.obstime,
++                          location=observed_frame.location)
++        return itrs_coo.transform_to(cirs_frame).transform_to(observed_frame)
++
++    # Treat ITRS positions as time invariant here.
++    topocentric_itrs_repr = (itrs_coo.cartesian
++                             - observed_frame.location.get_itrs(observed_frame.obstime).cartesian)
++    rep = topocentric_itrs_repr.transform(itrs_to_observed_mat(observed_frame))
++    return observed_frame.realize_frame(rep)
++
++
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, AltAz, ITRS)
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, HADec, ITRS)
++def observed_to_itrs(observed_coo, itrs_frame):
++    # For refraction-enabled observed frames, use the existing CIRS-based path
++    # so the atmospheric model is preserved.
++    if np.any(observed_coo.pressure != 0 * u.hPa):
++        cirs_frame = CIRS(obstime=itrs_frame.obstime,
++                          location=observed_coo.location)
++        return observed_coo.transform_to(cirs_frame).transform_to(itrs_frame)
++
++    # Transform the observed-frame position back to topocentric ITRS.
++    topocentric_itrs_repr = observed_coo.cartesian.transform(
++        matrix_transpose(itrs_to_observed_mat(observed_coo)))
++    # And then add the observer's geocentric ITRS position.
++    rep = topocentric_itrs_repr + observed_coo.location.get_itrs(itrs_frame.obstime).cartesian
++    return itrs_frame.realize_frame(rep)
++
++
+ def tete_to_itrs_mat(time, rbpn=None):
+     """Compute the polar motion p-matrix at the given time.
+ 

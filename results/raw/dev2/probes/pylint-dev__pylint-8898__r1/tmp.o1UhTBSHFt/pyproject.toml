@@ -1,0 +1,4 @@
+[tool.pylint.basic]
+# capture group ensures that the part after the comma is an invalid regular
+# expression, causing pylint to crash
+bad-names-rgxs = "(foo{1,3})"

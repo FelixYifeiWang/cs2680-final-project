@@ -1,0 +1,42 @@
+diff --git a/pylint/config/utils.py b/pylint/config/utils.py
+index 91e4ff86f..6f7477f15 100644
+--- a/pylint/config/utils.py
++++ b/pylint/config/utils.py
+@@ -139,6 +139,8 @@ def _parse_rich_type_value(value: Any) -> str:
+         return str(value.pattern)
+     if isinstance(value, dict):
+         return ",".join(f"{k}:{v}" for k, v in value.items())
++    if isinstance(value, str) and "," in value:
++        return f'"{value}"'
+     return str(value)
+ 
+ 
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..808f15ccb 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -16,6 +16,7 @@ except ImportError:  # isort < 5
+ 
+ import argparse
+ import codecs
++import csv
+ import os
+ import re
+ import sys
+@@ -227,9 +228,14 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :param sep: field separator, default to the comma (',')
+ 
+     :rtype: str or unicode
+-    :return: the unquoted string (or the input string if it wasn't quoted)
++    :return: the list of stripped fields, with quoted fields preserved as a
++        single item
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    try:
++        words = next(csv.reader([string], delimiter=sep, skipinitialspace=True))
++    except StopIteration:
++        return []
++    return [word.strip() for word in words if word.strip()]
+ 
+ 
+ def _unquote(string: str) -> str:

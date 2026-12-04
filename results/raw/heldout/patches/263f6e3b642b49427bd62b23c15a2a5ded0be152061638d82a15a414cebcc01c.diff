@@ -1,0 +1,181 @@
+diff --git a/pylint/pyreverse/diadefslib.py b/pylint/pyreverse/diadefslib.py
+index 5d803c92..3e4bdc9c 100644
+--- a/pylint/pyreverse/diadefslib.py
++++ b/pylint/pyreverse/diadefslib.py
+@@ -94,6 +94,10 @@ class DiaDefGenerator:
+                 continue
+             yield ancestor
+ 
++    def _unwrap_type(self, inferred):
++        """Return the underlying astroid node for an inferred type."""
++        return getattr(inferred, "node", inferred)
++
+     def get_associated(self, klass_node, level):
+         """return associated nodes of a class node"""
+         if level == 0:
+@@ -102,6 +106,7 @@ class DiaDefGenerator:
+             klass_node.locals_type.values()
+         ):
+             for node in association_nodes:
++                node = self._unwrap_type(node)
+                 if isinstance(node, astroid.Instance):
+                     node = node._proxied
+                 if not (isinstance(node, astroid.ClassDef) and self.show_node(node)):
+diff --git a/pylint/pyreverse/diagrams.py b/pylint/pyreverse/diagrams.py
+index bf9f67af..6af3a324 100644
+--- a/pylint/pyreverse/diagrams.py
++++ b/pylint/pyreverse/diagrams.py
+@@ -76,6 +76,10 @@ class ClassDiagram(Figure, FilterMixIn):
+                 return rel
+         raise KeyError(relation_type)
+ 
++    def _unwrap_type(self, inferred):
++        """Return the underlying astroid node for an inferred type."""
++        return getattr(inferred, "node", inferred)
++
+     def get_attrs(self, node):
+         """return visible attributes, possibly with class name"""
+         attrs = []
+@@ -119,15 +123,20 @@ class ClassDiagram(Figure, FilterMixIn):
+         """return class names if needed in diagram"""
+         names = []
+         for node in nodes:
+-            if isinstance(node, astroid.Instance):
++            display_name = getattr(node, "display_name", None)
++            node = self._unwrap_type(node)
++            if (
++                isinstance(node, astroid.Instance)
++                and display_name is None
++            ):
+                 node = node._proxied
+             if (
+                 isinstance(node, astroid.ClassDef)
+                 and hasattr(node, "name")
+                 and not self.has_node(node)
+             ):
+-                if node.name not in names:
+-                    node_name = node.name
++                node_name = display_name or node.name
++                if node_name not in names:
+                     names.append(node_name)
+         return names
+ 
+@@ -186,6 +195,7 @@ class ClassDiagram(Figure, FilterMixIn):
+                 for value in values:
+                     if value is astroid.Uninferable:
+                         continue
++                    value = self._unwrap_type(value)
+                     if isinstance(value, astroid.Instance):
+                         value = value._proxied
+                     try:
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..97a729b9 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -60,6 +60,88 @@ def interfaces(node, herited=True, handler_func=_iface_hdlr):
+         raise astroid.exceptions.InferenceError()
+ 
+ 
++def _annotation_nodes_from_assignment(node):
++    """Return annotation nodes for an assignment target if any."""
++    parent = node.parent
++    if isinstance(parent, astroid.Arguments):
++        arguments = parent
++        annotation_groups = (
++            (arguments.posonlyargs, arguments.posonlyargs_annotations),
++            (arguments.args, arguments.annotations),
++            (arguments.kwonlyargs, arguments.kwonlyargs_annotations),
++        )
++        for args, annotations in annotation_groups:
++            for arg, annotation in zip(args, annotations):
++                if arg is node and annotation is not None:
++                    return [annotation]
++        if arguments.vararg is node and arguments.varargannotation is not None:
++            return [arguments.varargannotation]
++        if arguments.kwarg is node and arguments.kwargannotation is not None:
++            return [arguments.kwargannotation]
++    elif isinstance(parent, astroid.AnnAssign):
++        return [parent.annotation]
++    return []
++
++
++_ANNOTATION_DISPLAY_NAMES = {
++    "builtins.bool": "Boolean",
++    "builtins.bytes": "Bytes",
++    "builtins.dict": "Dictionary",
++    "builtins.float": "Float",
++    "builtins.int": "Integer",
++    "builtins.list": "List",
++    "builtins.set": "Set",
++    "builtins.str": "String",
++    "builtins.tuple": "Tuple",
++}
++
++
++class InferredType:
++    """Wrap an inferred node with an optional display name."""
++
++    def __init__(self, node, display_name=None):
++        self.node = node
++        self.display_name = display_name
++
++    def __hash__(self):
++        return hash((self.node, self.display_name))
++
++    def __eq__(self, other):
++        if not isinstance(other, InferredType):
++            return NotImplemented
++        return self.node == other.node and self.display_name == other.display_name
++
++
++def _infer_node_values(node):
++    """Infer node values, preferring annotations when available."""
++    inferred = []
++    try:
++        _, assignments = node.lookup(node.name)
++    except AttributeError:
++        assignments = ()
++    for assignment in assignments:
++        for annotation in _annotation_nodes_from_assignment(assignment):
++            try:
++                for inferred_node in astroid.node_classes.unpack_infer(annotation):
++                    display_name = None
++                    if isinstance(inferred_node, astroid.ClassDef):
++                        display_name = _ANNOTATION_DISPLAY_NAMES.get(
++                            inferred_node.qname()
++                        )
++                    if display_name is not None:
++                        inferred.append(InferredType(inferred_node, display_name))
++                    else:
++                        inferred.append(inferred_node)
++            except astroid.exceptions.InferenceError:
++                continue
++    if inferred:
++        return inferred
++    try:
++        return list(node.infer())
++    except astroid.exceptions.InferenceError:
++        return []
++
++
+ class IdGeneratorMixIn:
+     """Mixin adding the ability to generate integer uid."""
+ 
+@@ -218,7 +300,7 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+                     self.visit_module(frame)
+ 
+             current = frame.locals_type[node.name]
+-            values = set(node.infer())
++            values = set(_infer_node_values(node))
+             frame.locals_type[node.name] = list(set(current) | values)
+         except astroid.InferenceError:
+             pass
+@@ -230,7 +312,7 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         handle instance_attrs_type
+         """
+         try:
+-            values = set(node.infer())
++            values = set(_infer_node_values(node.parent.value))
+             current = set(parent.instance_attrs_type[node.attrname])
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:

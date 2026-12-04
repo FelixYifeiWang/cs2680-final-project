@@ -1,0 +1,27 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index 92fe4affb9..5ebfab3915 100755
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -277,6 +277,7 @@ class Collector:
+             if self.can_fast_delete(instance):
+                 with transaction.mark_for_rollback_on_error():
+                     count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)
++                instance.pk = None
+                 return count, {model._meta.label: count}
+ 
+         with transaction.atomic(using=self.using, savepoint=False):
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 84236107f3..f03bfea78b 100755
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -699,6 +699,10 @@ class QuerySet:
+         collector.collect(del_query)
+         deleted, _rows_count = collector.delete()
+ 
++        if self._result_cache is not None:
++            for obj in self._result_cache:
++                obj.pk = None
++
+         # Clear the result cache, in case this QuerySet gets reused.
+         self._result_cache = None
+         return deleted, _rows_count

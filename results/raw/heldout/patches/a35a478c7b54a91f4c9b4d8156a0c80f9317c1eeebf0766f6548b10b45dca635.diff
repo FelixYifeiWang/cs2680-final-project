@@ -1,0 +1,37 @@
+diff --git a/astropy/modeling/separable.py b/astropy/modeling/separable.py
+index a308e2729..901a1c2a2 100755
+--- a/astropy/modeling/separable.py
++++ b/astropy/modeling/separable.py
+@@ -233,6 +233,11 @@ def _cstack(left, right):
+     """
+     noutp = _compute_n_outputs(left, right)
+ 
++    if isinstance(left, CompoundModel):
++        left = _separable(left)
++    if isinstance(right, CompoundModel):
++        right = _separable(right)
++
+     if isinstance(left, Model):
+         cleft = _coord_matrix(left, 'left', noutp)
+     else:
+@@ -242,7 +247,7 @@ def _cstack(left, right):
+         cright = _coord_matrix(right, 'right', noutp)
+     else:
+         cright = np.zeros((noutp, right.shape[1]))
+-        cright[-right.shape[0]:, -right.shape[1]:] = 1
++        cright[-right.shape[0]:, -right.shape[1]:] = right
+ 
+     return np.hstack([cleft, cright])
+ 
+@@ -264,6 +269,11 @@ def _cdot(left, right):
+ 
+     left, right = right, left
+ 
++    if isinstance(left, CompoundModel):
++        left = _separable(left)
++    if isinstance(right, CompoundModel):
++        right = _separable(right)
++
+     def _n_inputs_outputs(input, position):
+         """
+         Return ``n_inputs``, ``n_outputs`` for a model or coord_matrix.

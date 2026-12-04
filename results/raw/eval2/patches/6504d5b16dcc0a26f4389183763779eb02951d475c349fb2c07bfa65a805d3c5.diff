@@ -1,0 +1,58 @@
+diff --git a/lib/matplotlib/backend_bases.py b/lib/matplotlib/backend_bases.py
+index 9ae2982c62..d195819eaf 100755
+--- a/lib/matplotlib/backend_bases.py
++++ b/lib/matplotlib/backend_bases.py
+@@ -1653,7 +1653,10 @@ class FigureCanvasBase:
+         self.toolbar = None  # NavigationToolbar2 will set me
+         self._is_idle_drawing = False
+         # We don't want to scale up the figure DPI more than once.
+-        figure._original_dpi = figure.dpi
++        # During figure unpickling, the original (unscaled) DPI is restored
++        # separately, so avoid clobbering it in that case.
++        if not getattr(figure, "_restore_original_dpi", False):
++            figure._original_dpi = figure.dpi
+         self._device_pixel_ratio = 1
+         super().__init__()  # Typically the GUI widget init (if any).
+ 
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+index c55864243a..93fb806117 100755
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -3043,18 +3043,25 @@ class Figure(FigureBase):
+ 
+         self.__dict__ = state
+ 
+-        # re-initialise some of the unstored state information
+-        FigureCanvasBase(self)  # Set self.canvas.
+-
+-        if restore_to_pylab:
+-            # lazy import to avoid circularity
+-            import matplotlib.pyplot as plt
+-            import matplotlib._pylab_helpers as pylab_helpers
+-            allnums = plt.get_fignums()
+-            num = max(allnums) + 1 if allnums else 1
+-            mgr = plt._backend_mod.new_figure_manager_given_figure(num, self)
+-            pylab_helpers.Gcf._set_new_active_manager(mgr)
+-            plt.draw_if_interactive()
++        # Re-initialise some of the unstored state information.  When figures
++        # are unpickled, preserve the serialized original DPI while the canvas
++        # and manager are recreated so that high-DPI backends do not scale the
++        # figure a second time.
++        self._restore_original_dpi = True
++        try:
++            FigureCanvasBase(self)  # Set self.canvas.
++
++            if restore_to_pylab:
++                # lazy import to avoid circularity
++                import matplotlib.pyplot as plt
++                import matplotlib._pylab_helpers as pylab_helpers
++                allnums = plt.get_fignums()
++                num = max(allnums) + 1 if allnums else 1
++                mgr = plt._backend_mod.new_figure_manager_given_figure(num, self)
++                pylab_helpers.Gcf._set_new_active_manager(mgr)
++                plt.draw_if_interactive()
++        finally:
++            self.__dict__.pop("_restore_original_dpi", None)
+ 
+         self.stale = True
+ 

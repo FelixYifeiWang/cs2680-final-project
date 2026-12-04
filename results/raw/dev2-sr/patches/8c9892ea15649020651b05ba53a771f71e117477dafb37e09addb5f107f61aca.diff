@@ -1,0 +1,186 @@
+diff --git a/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py b/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
+index a15248c38..c97dd2d17 100644
+--- a/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
++++ b/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
+@@ -8,16 +8,20 @@ rotations without aberration corrections or offsets.
+ import numpy as np
+ import erfa
+ 
++from astropy import units as u
+ from astropy.coordinates.baseframe import frame_transform_graph
++from astropy.coordinates import representation as r
+ from astropy.coordinates.transformations import FunctionTransformWithFiniteDifference
+-from astropy.coordinates.matrix_utilities import matrix_transpose
++from astropy.coordinates.matrix_utilities import matrix_transpose, rotation_matrix
+ 
+ from .icrs import ICRS
+ from .gcrs import GCRS, PrecessedGeocentric
+ from .cirs import CIRS
++from .altaz import AltAz
++from .hadec import HADec
+ from .itrs import ITRS
+ from .equatorial import TEME, TETE
+-from .utils import get_polar_motion, get_jd12, EARTH_CENTER
++from .utils import get_polar_motion, get_jd12, EARTH_CENTER, PIOVER2, DEFAULT_OBSTIME
+ 
+ # # first define helper functions
+ 
+@@ -61,6 +65,158 @@ def cirs_to_itrs_mat(time):
+     return erfa.c2tcio(np.eye(3), era, pmmat)
+ 
+ 
++def itrs_to_observed_mat(observed_frame):
++    lon, lat, _height = observed_frame.location.to_geodetic('WGS84')
++    elong = lon.to_value(u.radian)
++
++    if isinstance(observed_frame, AltAz):
++        elat = lat.to_value(u.radian)
++        # AltAz frame is left handed
++        minus_x = np.eye(3)
++        minus_x[0][0] = -1.0
++        mat = (minus_x
++               @ rotation_matrix(PIOVER2 - elat, 'y', unit=u.radian)
++               @ rotation_matrix(elong, 'z', unit=u.radian))
++    else:
++        # HADec frame is left handed
++        minus_y = np.eye(3)
++        minus_y[1][1] = -1.0
++        mat = (minus_y
++               @ rotation_matrix(elong, 'z', unit=u.radian))
++    return mat
++
++
++def _refraction_coefficients(observed_frame):
++    return erfa.refco(observed_frame.pressure.to_value(u.hPa),
++                      observed_frame.temperature.to_value(u.deg_C),
++                      observed_frame.relative_humidity.value,
++                      observed_frame.obswl.to_value(u.micron))
++
++
++def _apply_refraction_to_zd(zd, observed_frame, inverse=False):
++    if np.all(observed_frame.pressure == 0 * u.hPa):
++        return zd
++
++    refa, refb = _refraction_coefficients(observed_frame)
++    zd = np.asarray(zd, dtype=float)
++
++    if inverse:
++        return zd + refa * np.tan(zd) + refb * np.tan(zd)**3
++
++    zd_obs = zd.copy()
++    for _ in range(3):
++        d_z = refa * np.tan(zd_obs) + refb * np.tan(zd_obs)**3
++        zd_obs = zd - d_z
++    return zd_obs
++
++
++def _fallback_via_cirs_for_observed(itrs_coo, observed_frame):
++    obstime = observed_frame.obstime
++    if obstime is None:
++        obstime = itrs_coo.obstime
++    if obstime is None:
++        obstime = DEFAULT_OBSTIME
++    cirs_frame = CIRS(obstime=obstime, location=observed_frame.location)
++    return itrs_coo.transform_to(cirs_frame).transform_to(observed_frame)
++
++
++def _fallback_via_cirs_for_itrs(observed_coo, itrs_frame):
++    obstime = observed_coo.obstime
++    if obstime is None:
++        obstime = itrs_frame.obstime
++    if obstime is None:
++        obstime = DEFAULT_OBSTIME
++    cirs_coo = observed_coo.transform_to(CIRS(obstime=obstime,
++                                              location=observed_coo.location))
++    return cirs_coo.transform_to(itrs_frame)
++
++
++def _altaz_from_itrs(itrs_coo, location):
++    altaz_frame = AltAz(location=location)
++    topocentric_itrs_repr = (itrs_coo.cartesian
++                             - location.get_itrs().cartesian)
++    return topocentric_itrs_repr.transform(itrs_to_observed_mat(altaz_frame))
++
++
++def _corrected_altaz_spherical_from_itrs(itrs_coo, observed_frame):
++    altaz_cart = _altaz_from_itrs(itrs_coo, observed_frame.location)
++    altaz_sph = altaz_cart.represent_as(r.SphericalRepresentation)
++    zd_obs = _apply_refraction_to_zd(((PIOVER2 * u.radian) - altaz_sph.lat).to_value(u.radian),
++                                     observed_frame, inverse=False)
++    return r.SphericalRepresentation(lon=altaz_sph.lon,
++                                     lat=(PIOVER2 * u.radian) - zd_obs * u.radian,
++                                     distance=altaz_sph.distance,
++                                     copy=False)
++
++
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ITRS, AltAz)
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ITRS, HADec)
++def itrs_to_observed(itrs_coo, observed_frame):
++    # Local topocentric objects can be transformed directly within ITRS.
++    # Distant celestial coordinates still use the established CIRS route to
++    # preserve the existing aberration behavior.
++    if (itrs_coo.cartesian.x.unit == u.one or
++            np.any(itrs_coo.cartesian.norm() > 1e5 * u.km)):
++        return _fallback_via_cirs_for_observed(itrs_coo, observed_frame)
++
++    if np.any(observed_frame.pressure != 0 * u.hPa):
++        altaz_sph = _corrected_altaz_spherical_from_itrs(itrs_coo, observed_frame)
++        if isinstance(observed_frame, AltAz):
++            return observed_frame.realize_frame(altaz_sph)
++
++        altaz_cart = altaz_sph.to_cartesian()
++        altaz_mat = itrs_to_observed_mat(AltAz(location=observed_frame.location))
++        hadec_mat = itrs_to_observed_mat(observed_frame)
++        rep = altaz_cart.transform(hadec_mat @ matrix_transpose(altaz_mat))
++        return observed_frame.realize_frame(rep)
++
++    topocentric_itrs_repr = (itrs_coo.cartesian
++                             - observed_frame.location.get_itrs().cartesian)
++    rep = topocentric_itrs_repr.transform(itrs_to_observed_mat(observed_frame))
++    return observed_frame.realize_frame(rep)
++
++
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, AltAz, ITRS)
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, HADec, ITRS)
++def observed_to_itrs(observed_coo, itrs_frame):
++    # Distant celestial coordinates continue to use the established CIRS-based
++    # route.  Local topocentric coordinates use the direct ITRS-preserving
++    # inverse with optional refraction correction.
++    if (observed_coo.cartesian.x.unit == u.one or
++            np.any(observed_coo.cartesian.norm() > 1e5 * u.km)):
++        return _fallback_via_cirs_for_itrs(observed_coo, itrs_frame)
++
++    if np.any(observed_coo.pressure != 0 * u.hPa):
++        # Remove refraction in the local horizontal frame first.
++        if isinstance(observed_coo, AltAz):
++            altaz_sph = observed_coo.represent_as(r.SphericalRepresentation)
++        else:
++            altaz_mat = itrs_to_observed_mat(AltAz(location=observed_coo.location))
++            hadec_mat = itrs_to_observed_mat(observed_coo)
++            altaz_cart = observed_coo.cartesian.transform(altaz_mat @ matrix_transpose(hadec_mat))
++            altaz_sph = altaz_cart.represent_as(r.SphericalRepresentation)
++
++        zd_true = _apply_refraction_to_zd(((PIOVER2 * u.radian) - altaz_sph.lat).to_value(u.radian),
++                                          observed_coo, inverse=True)
++        true_altaz = r.SphericalRepresentation(lon=altaz_sph.lon,
++                                               lat=(PIOVER2 * u.radian) - zd_true * u.radian,
++                                               distance=altaz_sph.distance,
++                                               copy=False)
++        altaz_cart = true_altaz.to_cartesian()
++    else:
++        if isinstance(observed_coo, AltAz):
++            altaz_cart = observed_coo.cartesian
++        else:
++            altaz_mat = itrs_to_observed_mat(AltAz(location=observed_coo.location))
++            hadec_mat = itrs_to_observed_mat(observed_coo)
++            altaz_cart = observed_coo.cartesian.transform(altaz_mat @ matrix_transpose(hadec_mat))
++
++    altaz_mat = itrs_to_observed_mat(AltAz(location=observed_coo.location))
++    topocentric_itrs_repr = altaz_cart.transform(matrix_transpose(altaz_mat))
++    rep = topocentric_itrs_repr + observed_coo.location.get_itrs().cartesian
++    return itrs_frame.realize_frame(rep)
++
++
+ def tete_to_itrs_mat(time, rbpn=None):
+     """Compute the polar motion p-matrix at the given time.
+ 

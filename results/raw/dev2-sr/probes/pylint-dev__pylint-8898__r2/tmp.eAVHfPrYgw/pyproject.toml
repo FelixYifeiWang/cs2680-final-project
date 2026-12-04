@@ -1,0 +1,2 @@
+[tool.pylint.basic]
+bad-name-rgxs = "(foo{1,3})"

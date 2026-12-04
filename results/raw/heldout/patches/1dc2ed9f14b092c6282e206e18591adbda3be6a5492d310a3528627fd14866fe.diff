@@ -1,0 +1,45 @@
+diff --git a/lib/mpl_toolkits/mplot3d/axes3d.py b/lib/mpl_toolkits/mplot3d/axes3d.py
+index 9db44b7994..71bc7c5df9 100755
+--- a/lib/mpl_toolkits/mplot3d/axes3d.py
++++ b/lib/mpl_toolkits/mplot3d/axes3d.py
+@@ -189,6 +189,20 @@ class Axes3D(Axes):
+         self._axis3don = False
+         self.stale = True
+ 
++    def set_visible(self, b):
++        # Preserve the axis-on/off state across visibility toggles so that
++        # hiding and re-showing a 3D Axes behaves like a single composite
++        # artist without clobbering the user's axis state.
++        if b:
++            axis3don = getattr(self, '_axis3don_before_visible', None)
++            if axis3don is not None:
++                self._axis3don = axis3don
++                del self._axis3don_before_visible
++        else:
++            self._axis3don_before_visible = self._axis3don
++            self._axis3don = False
++        return super().set_visible(b)
++
+     def set_axis_on(self):
+         self._axis3don = True
+         self.stale = True
+@@ -387,6 +401,10 @@ class Axes3D(Axes):
+ 
+     @martist.allow_rasterization
+     def draw(self, renderer):
++        if renderer is None:
++            raise RuntimeError('No renderer defined')
++        if not self.get_visible():
++            return
+         self._unstale_viewLim()
+ 
+         # draw the background patch
+@@ -3098,6 +3116,8 @@ pivot='tail', normalize=False, **kwargs)
+ 
+     def get_tightbbox(self, renderer=None, call_axes_locator=True,
+                       bbox_extra_artists=None, *, for_layout_only=False):
++        if not self.get_visible():
++            return None
+         ret = super().get_tightbbox(renderer,
+                                     call_axes_locator=call_axes_locator,
+                                     bbox_extra_artists=bbox_extra_artists,

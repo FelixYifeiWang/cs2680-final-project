@@ -1,0 +1,149 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 9875a9f4b..8dffc7e9a 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -9,6 +9,7 @@
+ """
+ 
+ import builtins
++import ast as py_ast
+ import inspect
+ import re
+ import sys
+@@ -109,25 +110,42 @@ def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xr
+ 
+ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Node]:
+     """Parse type annotation."""
+-    def unparse(node: ast.AST) -> List[Node]:
++    def is_literal(node: ast.AST) -> bool:
++        return ((isinstance(node, ast.Name) and node.id == 'Literal') or
++                (isinstance(node, ast.Attribute) and node.attr == 'Literal'))
++
++    def render(nodes: List[Node]) -> str:
++        return ''.join(node.astext() for node in nodes)
++
++    def unparse(node: ast.AST, in_literal: bool = False) -> List[Node]:
+         if isinstance(node, ast.Attribute):
+-            return [nodes.Text("%s.%s" % (unparse(node.value)[0], node.attr))]
++            text = "%s.%s" % (render(unparse(node.value, in_literal)), node.attr)
++            if in_literal:
++                return [nodes.inline('', text)]
++            else:
++                return [nodes.Text(text)]
+         elif isinstance(node, ast.BinOp):
+-            result: List[Node] = unparse(node.left)
+-            result.extend(unparse(node.op))
+-            result.extend(unparse(node.right))
++            result: List[Node] = unparse(node.left, in_literal)
++            result.extend(unparse(node.op, in_literal))
++            result.extend(unparse(node.right, in_literal))
+             return result
+         elif isinstance(node, ast.BitOr):
+             return [nodes.Text(' '), addnodes.desc_sig_punctuation('', '|'), nodes.Text(' ')]
+         elif isinstance(node, ast.Constant):  # type: ignore
+             if node.value is Ellipsis:
++                text = '...'
++            else:
++                text = repr(node.value) if in_literal else str(node.value)
++            if in_literal:
++                return [nodes.inline('', text)]
++            elif node.value is Ellipsis:
+                 return [addnodes.desc_sig_punctuation('', "...")]
+             else:
+-                return [nodes.Text(node.value)]
++                return [nodes.Text(text)]
+         elif isinstance(node, ast.Expr):
+-            return unparse(node.value)
++            return unparse(node.value, in_literal)
+         elif isinstance(node, ast.Index):
+-            return unparse(node.value)
++            return unparse(node.value, in_literal)
+         elif isinstance(node, ast.List):
+             result = [addnodes.desc_sig_punctuation('', '[')]
+             if node.elts:
+@@ -135,26 +153,30 @@ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Nod
+                 # last element of result if the for-loop was run at least
+                 # once
+                 for elem in node.elts:
+-                    result.extend(unparse(elem))
++                    result.extend(unparse(elem, in_literal))
+                     result.append(addnodes.desc_sig_punctuation('', ', '))
+                 result.pop()
+             result.append(addnodes.desc_sig_punctuation('', ']'))
+             return result
+         elif isinstance(node, ast.Module):
+-            return sum((unparse(e) for e in node.body), [])
++            return sum((unparse(e, in_literal) for e in node.body), [])
+         elif isinstance(node, ast.Name):
+-            return [nodes.Text(node.id)]
++            if in_literal:
++                return [nodes.inline('', node.id)]
++            else:
++                return [nodes.Text(node.id)]
+         elif isinstance(node, ast.Subscript):
+-            result = unparse(node.value)
++            literal = in_literal or is_literal(node.value)
++            result = unparse(node.value, in_literal)
+             result.append(addnodes.desc_sig_punctuation('', '['))
+-            result.extend(unparse(node.slice))
++            result.extend(unparse(node.slice, literal))
+             result.append(addnodes.desc_sig_punctuation('', ']'))
+             return result
+         elif isinstance(node, ast.Tuple):
+             if node.elts:
+                 result = []
+                 for elem in node.elts:
+-                    result.extend(unparse(elem))
++                    result.extend(unparse(elem, in_literal))
+                     result.append(addnodes.desc_sig_punctuation('', ', '))
+                 result.pop()
+             else:
+@@ -167,7 +189,11 @@ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Nod
+                 if isinstance(node, ast.Ellipsis):
+                     return [addnodes.desc_sig_punctuation('', "...")]
+                 elif isinstance(node, ast.NameConstant):
+-                    return [nodes.Text(node.value)]
++                    text = repr(node.value) if in_literal else str(node.value)
++                    if in_literal:
++                        return [nodes.inline('', text)]
++                    else:
++                        return [nodes.Text(text)]
+ 
+             raise SyntaxError  # unsupported syntax
+ 
+@@ -286,11 +312,26 @@ def _pseudo_parse_arglist(signode: desc_signature, arglist: str) -> None:
+ 
+ # This override allows our inline type specifiers to behave like :class: link
+ # when it comes to handling "." and "~" prefixes.
++def _is_literal_value(text: str) -> bool:
++    if text == 'None':
++        return False
++
++    try:
++        py_ast.literal_eval(text)
++    except (ValueError, SyntaxError):
++        return False
++    else:
++        return True
++
++
+ class PyXrefMixin:
+     def make_xref(self, rolename: str, domain: str, target: str,
+                   innernode: Type[TextlikeNode] = nodes.emphasis,
+                   contnode: Node = None, env: BuildEnvironment = None,
+                   inliner: Inliner = None, location: Node = None) -> Node:
++        if _is_literal_value(target):
++            return contnode or innernode(target, target)
++
+         # we use inliner=None to make sure we get the old behaviour with a single
+         # pending_xref node
+         result = super().make_xref(rolename, domain, target,  # type: ignore
+@@ -337,6 +378,8 @@ class PyXrefMixin:
+ 
+             if delims_re.match(sub_target):
+                 results.append(contnode or innernode(sub_target, sub_target))
++            elif _is_literal_value(sub_target):
++                results.append(contnode or innernode(sub_target, sub_target))
+             else:
+                 results.append(self.make_xref(rolename, domain, sub_target,
+                                               innernode, contnode, env, inliner, location))

@@ -1,0 +1,27 @@
+diff --git a/lib/matplotlib/patches.py b/lib/matplotlib/patches.py
+index e062249589..4591364792 100644
+--- a/lib/matplotlib/patches.py
++++ b/lib/matplotlib/patches.py
+@@ -245,6 +245,10 @@ class Patch(artist.Artist):
+         self._fill = other._fill
+         self._hatch = other._hatch
+         self._hatch_color = other._hatch_color
++        self._linestyle = other._linestyle
++        self._capstyle = other._capstyle
++        self._joinstyle = other._joinstyle
++        self._antialiased = other._antialiased
+         self._unscaled_dash_pattern = other._unscaled_dash_pattern
+         self.set_linewidth(other._linewidth)  # also sets scaled dashes
+         self.set_transform(other.get_data_transform())
+@@ -586,10 +590,7 @@ class Patch(artist.Artist):
+         # docstring inherited
+         if not self.get_visible():
+             return
+-        # Patch has traditionally ignored the dashoffset.
+-        with cbook._setattr_cm(
+-                 self, _dash_pattern=(0, self._dash_pattern[1])), \
+-             self._bind_draw_path_function(renderer) as draw_path:
++        with self._bind_draw_path_function(renderer) as draw_path:
+             path = self.get_path()
+             transform = self.get_transform()
+             tpath = transform.transform_path_non_affine(path)

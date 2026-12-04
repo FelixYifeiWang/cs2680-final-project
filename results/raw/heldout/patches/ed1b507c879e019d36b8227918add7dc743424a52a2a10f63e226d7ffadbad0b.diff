@@ -1,0 +1,23 @@
+diff --git a/astropy/timeseries/core.py b/astropy/timeseries/core.py
+index c279f35f8..b666cb6b7 100644
+--- a/astropy/timeseries/core.py
++++ b/astropy/timeseries/core.py
+@@ -74,7 +74,17 @@ class BaseTimeSeries(QTable):
+                                  "as the first column{} but time series has no columns"
+                                  .format(self.__class__.__name__, required_columns[0], plural))
+ 
+-            elif self.colnames[:len(required_columns)] != required_columns:
++            if len(required_columns) > 1:
++                missing_columns = [column for column in required_columns
++                                   if column not in self.colnames]
++                if missing_columns:
++                    missing_columns = ", ".join(repr(column) for column in missing_columns)
++                    raise ValueError("{} object is invalid - missing required column{} {}"
++                                     .format(self.__class__.__name__,
++                                             's' if ', ' in missing_columns else '',
++                                             missing_columns))
++
++            if self.colnames[:len(required_columns)] != required_columns:
+ 
+                 raise ValueError("{} object is invalid - expected '{}' "
+                                  "as the first column{} but found '{}'"

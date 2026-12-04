@@ -1,0 +1,31 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..26864abcf2 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1088,6 +1088,7 @@ def rc_context(rc=None, fname=None):
+ 
+     """
+     orig = rcParams.copy()
++    orig_backend = dict.__getitem__(rcParams, "backend")
+     try:
+         if fname:
+             rc_file(fname)
+@@ -1095,7 +1096,18 @@ def rc_context(rc=None, fname=None):
+             rcParams.update(rc)
+         yield
+     finally:
++        backend = None
++        # If the backend was auto-resolved while this context was active,
++        # keep the selected backend rather than restoring the auto sentinel.
++        plt = sys.modules.get("matplotlib.pyplot")
++        if (orig_backend is rcsetup._auto_backend_sentinel
++                and plt is not None and plt._backend_mod is not None):
++            backend = dict.__getitem__(rcParams, "backend")
++            if backend is rcsetup._auto_backend_sentinel:
++                backend = dict.__getitem__(rcParamsDefault, "backend")
+         dict.update(rcParams, orig)  # Revert to the original rcs.
++        if backend is not None:
++            dict.__setitem__(rcParams, "backend", backend)
+ 
+ 
+ def use(backend, *, force=True):

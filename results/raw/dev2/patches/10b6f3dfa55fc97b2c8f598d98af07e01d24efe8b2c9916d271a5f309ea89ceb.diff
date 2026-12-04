@@ -1,0 +1,37 @@
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..d0fb7d122 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -229,7 +229,31 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    if not string:
++        return []
++
++    values: list[str] = []
++    current: list[str] = []
++    i = 0
++    while i < len(string):
++        char = string[i]
++        if char == "\\" and i + 1 < len(string) and string[i + 1] == sep:
++            current.append(sep)
++            i += 2
++            continue
++        if char == sep:
++            value = "".join(current).strip()
++            if value:
++                values.append(value)
++            current = []
++        else:
++            current.append(char)
++        i += 1
++
++    value = "".join(current).strip()
++    if value:
++        values.append(value)
++    return values
+ 
+ 
+ def _unquote(string: str) -> str:

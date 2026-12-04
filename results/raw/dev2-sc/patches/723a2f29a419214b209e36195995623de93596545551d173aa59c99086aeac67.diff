@@ -1,0 +1,19 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..2b07ab6511 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1095,6 +1095,14 @@ def rc_context(rc=None, fname=None):
+             rcParams.update(rc)
+         yield
+     finally:
++        orig_backend = dict.__getitem__(orig, "backend")
++        current_backend = dict.__getitem__(rcParams, "backend")
++        if (orig_backend is rcsetup._auto_backend_sentinel
++                and current_backend is not rcsetup._auto_backend_sentinel):
++            # If the backend was resolved while inside this context, then
++            # rcParams should keep that resolved value to avoid triggering a
++            # second backend switch on the next backend access.
++            dict.__setitem__(orig, "backend", current_backend)
+         dict.update(rcParams, orig)  # Revert to the original rcs.
+ 
+ 

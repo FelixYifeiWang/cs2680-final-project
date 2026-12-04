@@ -1,0 +1,183 @@
+diff --git a/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py b/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
+index a15248c38..71882c5f3 100644
+--- a/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
++++ b/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
+@@ -8,16 +8,21 @@ rotations without aberration corrections or offsets.
+ import numpy as np
+ import erfa
+ 
++from astropy import units as u
+ from astropy.coordinates.baseframe import frame_transform_graph
+ from astropy.coordinates.transformations import FunctionTransformWithFiniteDifference
+-from astropy.coordinates.matrix_utilities import matrix_transpose
++from astropy.coordinates.matrix_utilities import rotation_matrix, matrix_transpose
++from astropy.coordinates.representation import (SphericalRepresentation,
++                                                UnitSphericalRepresentation)
+ 
+ from .icrs import ICRS
+ from .gcrs import GCRS, PrecessedGeocentric
+ from .cirs import CIRS
++from .altaz import AltAz
++from .hadec import HADec
+ from .itrs import ITRS
+ from .equatorial import TEME, TETE
+-from .utils import get_polar_motion, get_jd12, EARTH_CENTER
++from .utils import PIOVER2, get_polar_motion, get_jd12, EARTH_CENTER
+ 
+ # # first define helper functions
+ 
+@@ -111,6 +116,105 @@ def get_location_gcrs(location, obstime, ref_to_itrs, gcrs_to_ref):
+ 
+ # now the actual transforms
+ 
++
++def itrs_to_observed_mat(observed_frame):
++    """Build the rotation matrix from ITRS to a local observed frame."""
++    lon, lat, _ = observed_frame.location.to_geodetic('WGS84')
++    elong = lon.to_value(u.radian)
++
++    if isinstance(observed_frame, AltAz):
++        elat = lat.to_value(u.radian)
++        minus_x = np.eye(3)
++        minus_x[0, 0] = -1.0
++        return (minus_x
++                @ rotation_matrix(PIOVER2 - elat, 'y', unit=u.radian)
++                @ rotation_matrix(elong, 'z', unit=u.radian))
++
++    minus_y = np.eye(3)
++    minus_y[1, 1] = -1.0
++    return minus_y @ rotation_matrix(elong, 'z', unit=u.radian)
++
++
++def observed_altaz_frame(observed_frame):
++    """Get an AltAz frame carrying the same observer-specific attributes."""
++    return AltAz(obstime=observed_frame.obstime,
++                 location=observed_frame.location,
++                 pressure=observed_frame.pressure,
++                 temperature=observed_frame.temperature,
++                 relative_humidity=observed_frame.relative_humidity,
++                 obswl=observed_frame.obswl)
++
++
++def refract_altitude(altitude, observed_frame):
++    """Apply ERFA's refraction model to topocentric altitude."""
++    refa, refb = erfa.refco(observed_frame.pressure.to_value(u.hPa),
++                            observed_frame.temperature.to_value(u.deg_C),
++                            observed_frame.relative_humidity.value,
++                            observed_frame.obswl.to_value(u.micron))
++
++    z_topo = PIOVER2 - altitude.to_value(u.radian)
++    z_obs = np.array(z_topo, copy=True, dtype=float)
++    for _ in range(2):
++        tan_z = np.tan(z_obs)
++        z_obs -= ((z_obs + refa * tan_z + refb * tan_z**3 - z_topo)
++                  / (1.0 + refa * (1.0 + tan_z**2)
++                     + 3.0 * refb * tan_z**2 * (1.0 + tan_z**2)))
++
++    return u.Quantity(PIOVER2 - z_obs, u.radian, copy=False)
++
++
++def unrefract_altitude(altitude, observed_frame):
++    """Remove ERFA's refraction model from observed altitude."""
++    refa, refb = erfa.refco(observed_frame.pressure.to_value(u.hPa),
++                            observed_frame.temperature.to_value(u.deg_C),
++                            observed_frame.relative_humidity.value,
++                            observed_frame.obswl.to_value(u.micron))
++
++    z_obs = PIOVER2 - altitude.to_value(u.radian)
++    delta_z = refa * np.tan(z_obs) + refb * np.tan(z_obs)**3
++    return u.Quantity(PIOVER2 - (z_obs + delta_z), u.radian, copy=False)
++
++
++def add_refraction(localrepr, observed_frame):
++    """Apply refraction to a local AltAz cartesian representation."""
++    if not np.any(observed_frame.pressure != 0):
++        return localrepr
++
++    srepr = localrepr.represent_as(SphericalRepresentation)
++    lon = srepr.lon
++    lat = refract_altitude(srepr.lat, observed_frame)
++
++    if localrepr.x.unit == u.one:
++        return UnitSphericalRepresentation(lon=lon, lat=lat, copy=False).to_cartesian()
++
++    return SphericalRepresentation(lon=lon, lat=lat, distance=srepr.distance,
++                                   copy=False).to_cartesian()
++
++
++def remove_refraction(localrepr, observed_frame):
++    """Remove refraction from a local AltAz cartesian representation."""
++    if not np.any(observed_frame.pressure != 0):
++        return localrepr
++
++    srepr = localrepr.represent_as(SphericalRepresentation)
++    lon = srepr.lon
++    lat = unrefract_altitude(srepr.lat, observed_frame)
++
++    if localrepr.x.unit == u.one:
++        return UnitSphericalRepresentation(lon=lon, lat=lat, copy=False).to_cartesian()
++
++    return SphericalRepresentation(lon=lon, lat=lat, distance=srepr.distance,
++                                   copy=False).to_cartesian()
++
++
++def make_topocentric_itrs(itrs_coo, location):
++    """Represent ITRS coordinates relative to the observer location."""
++    if itrs_coo.cartesian.x.unit == u.one:
++        return itrs_coo.cartesian
++
++    return itrs_coo.cartesian - location.get_itrs().cartesian
++
++
+ @frame_transform_graph.transform(FunctionTransformWithFiniteDifference, GCRS, TETE)
+ def gcrs_to_tete(gcrs_coo, tete_frame):
+     # Classical NPB matrix, IAU 2006/2000A
+@@ -272,6 +376,48 @@ def itrs_to_teme(itrs_coo, teme_frame):
+     return teme_frame.realize_frame(newrepr)
+ 
+ 
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ITRS, AltAz)
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ITRS, HADec)
++def itrs_to_observed(itrs_coo, observed_frame):
++    # Do not attempt to synchronize ITRS obstimes here.  ITRS positions are
++    # Earth-fixed and for local observed coordinates should be treated as time
++    # invariant, with the output frame's obstime simply adopted.
++    topocentric_itrs = make_topocentric_itrs(itrs_coo, observed_frame.location)
++
++    if isinstance(observed_frame, AltAz):
++        localrepr = topocentric_itrs.transform(itrs_to_observed_mat(observed_frame))
++        localrepr = add_refraction(localrepr, observed_frame)
++    else:
++        altaz_frame = observed_altaz_frame(observed_frame)
++        localrepr = topocentric_itrs.transform(itrs_to_observed_mat(altaz_frame))
++        localrepr = add_refraction(localrepr, altaz_frame)
++        localrepr = localrepr.transform(matrix_transpose(itrs_to_observed_mat(altaz_frame)))
++        localrepr = localrepr.transform(itrs_to_observed_mat(observed_frame))
++
++    return observed_frame.realize_frame(localrepr)
++
++
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, AltAz, ITRS)
++@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, HADec, ITRS)
++def observed_to_itrs(observed_coo, itrs_frame):
++    if isinstance(observed_coo, AltAz):
++        localrepr = remove_refraction(observed_coo.cartesian, observed_coo)
++        topocentric_itrs = localrepr.transform(matrix_transpose(itrs_to_observed_mat(observed_coo)))
++    else:
++        altaz_frame = observed_altaz_frame(observed_coo)
++        localrepr = observed_coo.cartesian.transform(matrix_transpose(itrs_to_observed_mat(observed_coo)))
++        localrepr = localrepr.transform(itrs_to_observed_mat(altaz_frame))
++        localrepr = remove_refraction(localrepr, altaz_frame)
++        topocentric_itrs = localrepr.transform(matrix_transpose(itrs_to_observed_mat(altaz_frame)))
++
++    if topocentric_itrs.x.unit == u.one:
++        rep = topocentric_itrs
++    else:
++        rep = topocentric_itrs + observed_coo.location.get_itrs().cartesian
++
++    return itrs_frame.realize_frame(rep)
++
++
+ # Create loopback transformations
+ frame_transform_graph._add_merged_transform(ITRS, CIRS, ITRS)
+ frame_transform_graph._add_merged_transform(PrecessedGeocentric, GCRS, PrecessedGeocentric)

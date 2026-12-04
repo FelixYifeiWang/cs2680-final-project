@@ -1,0 +1,44 @@
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..b0d16fa43 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -15,6 +15,7 @@ except ImportError:  # isort < 5
+     HAS_ISORT_5 = False
+ 
+ import argparse
++import csv
+ import codecs
+ import os
+ import re
+@@ -23,7 +24,7 @@ import textwrap
+ import tokenize
+ import warnings
+ from collections.abc import Sequence
+-from io import BufferedReader, BytesIO
++from io import BufferedReader, BytesIO, StringIO
+ from typing import (
+     TYPE_CHECKING,
+     Any,
+@@ -229,7 +230,21 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    if not string:
++        return []
++    try:
++        return [
++            word.strip()
++            for row in csv.reader(
++                StringIO(string, newline=""), delimiter=sep, skipinitialspace=True
++            )
++            for word in row
++            if word.strip()
++        ]
++    except csv.Error as exc:
++        raise argparse.ArgumentTypeError(
++            f"Invalid separated value list: {string}"
++        ) from exc
+ 
+ 
+ def _unquote(string: str) -> str:

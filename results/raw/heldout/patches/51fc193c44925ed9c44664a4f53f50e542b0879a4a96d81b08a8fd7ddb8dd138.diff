@@ -1,0 +1,50 @@
+diff --git a/django/db/models/constraints.py b/django/db/models/constraints.py
+index 3577c638ef..215e53bb99 100644
+--- a/django/db/models/constraints.py
++++ b/django/db/models/constraints.py
+@@ -155,15 +155,20 @@ class UniqueConstraint(BaseConstraint):
+         return bool(self.expressions)
+ 
+     def _get_condition_sql(self, model, schema_editor):
++        if hasattr(self, "_condition_sql"):
++            return self._condition_sql
+         if self.condition is None:
+             return None
+         query = Query(model=model, alias_cols=False)
+         where = query.build_where(self.condition)
+         compiler = query.get_compiler(connection=schema_editor.connection)
+         sql, params = where.as_sql(compiler, schema_editor.connection)
+-        return sql % tuple(schema_editor.quote_value(p) for p in params)
++        self._condition_sql = sql % tuple(schema_editor.quote_value(p) for p in params)
++        return self._condition_sql
+ 
+     def _get_index_expressions(self, model, schema_editor):
++        if hasattr(self, "_index_expressions"):
++            return self._index_expressions
+         if not self.expressions:
+             return None
+         index_expressions = []
+@@ -171,9 +176,10 @@ class UniqueConstraint(BaseConstraint):
+             index_expression = IndexExpression(expression)
+             index_expression.set_wrapper_classes(schema_editor.connection)
+             index_expressions.append(index_expression)
+-        return ExpressionList(*index_expressions).resolve_expression(
++        self._index_expressions = ExpressionList(*index_expressions).resolve_expression(
+             Query(model, alias_cols=False),
+         )
++        return self._index_expressions
+ 
+     def constraint_sql(self, model, schema_editor):
+         fields = [model._meta.get_field(field_name) for field_name in self.fields]
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 0caa165e15..6917820604 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -217,6 +217,7 @@ class RegisterLookupMixin:
+         if lookup_name is None:
+             lookup_name = lookup.lookup_name
+         del cls.class_lookups[lookup_name]
++        cls._clear_cached_lookups()
+ 
+ 
+ def select_related_descend(field, restricted, requested, load_fields, reverse=False):

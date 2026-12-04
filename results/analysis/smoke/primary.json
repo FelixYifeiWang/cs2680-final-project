@@ -1,0 +1,24 @@
+[
+ {
+  "contrast": "D-jev - C-jev",
+  "tasks": 1,
+  "mean_diff": 0.0,
+  "ci_low": 0.0,
+  "ci_high": 0.0,
+  "p_signflip": 1.0,
+  "diffs": {
+   "psf__requests-1142": 0.0
+  }
+ },
+ {
+  "contrast": "D-oai - C-oai",
+  "tasks": 1,
+  "mean_diff": 0.0,
+  "ci_low": 0.0,
+  "ci_high": 0.0,
+  "p_signflip": 1.0,
+  "diffs": {
+   "psf__requests-1142": 0.0
+  }
+ }
+]

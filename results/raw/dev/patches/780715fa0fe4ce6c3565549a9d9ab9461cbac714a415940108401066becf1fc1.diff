@@ -1,0 +1,56 @@
+diff --git a/requests/adapters.py b/requests/adapters.py
+index c350ae4..6da4c37 100644
+--- a/requests/adapters.py
++++ b/requests/adapters.py
+@@ -157,7 +157,27 @@ class HTTPAdapter(BaseAdapter):
+         chunked = not (request.body is None or 'Content-Length' in request.headers)
+ 
+         try:
+-            if not chunked:
++            if request.body is None and 'Content-Length' not in request.headers:
++                if hasattr(conn, 'proxy_pool'):
++                    conn = conn.proxy_pool
++
++                low_conn = conn._get_conn(timeout=timeout)
++                low_conn.putrequest(request.method, url, skip_accept_encoding=True)
++
++                for header, value in request.headers.items():
++                    low_conn.putheader(header, value)
++
++                low_conn.endheaders()
++
++                r = low_conn.getresponse()
++                resp = HTTPResponse.from_httplib(r,
++                    pool=conn,
++                    connection=low_conn,
++                    preload_content=False,
++                    decode_content=False
++                )
++
++            elif not chunked:
+                 resp = conn.urlopen(
+                     method=request.method,
+                     url=url,
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..2faa5c8 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,12 +386,16 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
++        if body is None:
++            if self.method not in ('GET', 'HEAD'):
++                self.headers['Content-Length'] = '0'
++            return
++
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+             body.seek(0, 0)
+-        elif body is not None:
++        else:
+             self.headers['Content-Length'] = str(len(body))
+ 
+     def prepare_auth(self, auth):

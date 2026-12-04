@@ -1,0 +1,28 @@
+diff --git a/django/utils/decorators.py b/django/utils/decorators.py
+index 5c9a5d01c7..4a907ca354 100755
+--- a/django/utils/decorators.py
++++ b/django/utils/decorators.py
+@@ -1,6 +1,6 @@
+ "Functions that help with dynamically creating decorators for views."
+ 
+-from functools import partial, update_wrapper, wraps
++from functools import WRAPPER_ASSIGNMENTS, partial, update_wrapper, wraps
+ 
+ 
+ class classonlymethod(classmethod):
+@@ -79,7 +79,14 @@ def method_decorator(decorator, name=''):
+     # Don't worry about making _dec look similar to a list/tuple as it's rather
+     # meaningless.
+     if not hasattr(decorator, '__iter__'):
+-        update_wrapper(_dec, decorator)
++        # Some decorators are callable objects, such as functools.partial,
++        # which don't provide the standard function attributes expected by
++        # update_wrapper(). Only copy the attributes that are actually present
++        # while still preserving custom attributes stored on the decorator.
++        assigned = tuple(
++            attr for attr in WRAPPER_ASSIGNMENTS if hasattr(decorator, attr)
++        )
++        update_wrapper(_dec, decorator, assigned=assigned)
+     # Change the name to aid debugging.
+     obj = decorator if hasattr(decorator, '__name__') else decorator.__class__
+     _dec.__name__ = 'method_decorator(%s)' % obj.__name__

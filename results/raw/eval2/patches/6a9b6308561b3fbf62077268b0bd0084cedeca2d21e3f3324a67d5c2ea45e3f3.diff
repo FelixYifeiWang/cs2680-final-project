@@ -1,0 +1,25 @@
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index eb50585d..02a3c39e 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -182,6 +182,9 @@ class Blueprint(Scaffold):
+         root_path: t.Optional[str] = None,
+         cli_group: t.Optional[str] = _sentinel,  # type: ignore
+     ):
++        if not name:
++            raise ValueError("'name' may not be empty.")
++
+         super().__init__(
+             import_name=import_name,
+             static_folder=static_folder,
+@@ -296,6 +299,10 @@ class Blueprint(Scaffold):
+         """
+         name_prefix = options.get("name_prefix", "")
+         self_name = options.get("name", self.name)
++
++        if not self_name:
++            raise ValueError("'name' may not be empty.")
++
+         name = f"{name_prefix}.{self_name}".lstrip(".")
+ 
+         if name in app.blueprints:

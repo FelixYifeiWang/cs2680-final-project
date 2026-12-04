@@ -1,0 +1,30 @@
+diff --git a/xarray/core/rolling.py b/xarray/core/rolling.py
+index c194ec08..c1fa77c7 100644
+--- a/xarray/core/rolling.py
++++ b/xarray/core/rolling.py
+@@ -969,16 +969,19 @@ class Coarsen(CoarsenArithmetic, Generic[T_Xarray]):
+                 windows = {w: self.windows[w] for w in window_dim if w in var.dims}
+                 reshaped_var, _ = var.coarsen_reshape(windows, self.boundary, self.side)
+                 attrs = var.attrs if keep_attrs else {}
+-                reshaped[key] = (reshaped_dims, reshaped_var, attrs)
++                value = (reshaped_dims, reshaped_var, attrs)
+             else:
+-                reshaped[key] = var
++                value = var
++
++            if key in self.obj.coords:
++                reshaped.coords[key] = value
++            else:
++                reshaped[key] = value
+ 
+-        should_be_coords = set(window_dim) & set(self.obj.coords)
+-        result = reshaped.set_coords(should_be_coords)
+         if isinstance(self.obj, DataArray):
+-            return self.obj._from_temp_dataset(result)
++            return self.obj._from_temp_dataset(reshaped)
+         else:
+-            return result
++            return reshaped
+ 
+ 
+ class DataArrayCoarsen(Coarsen["DataArray"]):

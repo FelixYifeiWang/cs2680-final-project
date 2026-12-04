@@ -1,0 +1,40 @@
+diff --git a/django/template/autoreload.py b/django/template/autoreload.py
+index 84c8554165..0cd9d5fc46 100644
+--- a/django/template/autoreload.py
++++ b/django/template/autoreload.py
+@@ -7,6 +7,11 @@ from django.utils._os import to_path
+ from django.utils.autoreload import autoreload_started, file_changed, is_django_path
+ 
+ 
++def _template_dir_path(directory):
++    path = to_path(directory)
++    return path if path.parts else None
++
++
+ def get_template_directories():
+     # Iterate through each template backend and find
+     # any template_loader that has a 'get_dirs' method.
+@@ -17,15 +22,20 @@ def get_template_directories():
+         if not isinstance(backend, DjangoTemplates):
+             continue
+ 
+-        items.update(cwd / to_path(dir) for dir in backend.engine.dirs)
++        items.update(
++            cwd / dir_path
++            for dir in backend.engine.dirs
++            if (dir_path := _template_dir_path(dir)) is not None
++        )
+ 
+         for loader in backend.engine.template_loaders:
+             if not hasattr(loader, "get_dirs"):
+                 continue
+             items.update(
+-                cwd / to_path(directory)
++                cwd / directory_path
+                 for directory in loader.get_dirs()
+-                if not is_django_path(directory)
++                if (directory_path := _template_dir_path(directory)) is not None
++                and not is_django_path(directory_path)
+             )
+     return items
+ 

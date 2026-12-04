@@ -1,0 +1,284 @@
+diff --git a/sklearn/_config.py b/sklearn/_config.py
+index e4c398c9c..907ed4962 100644
+--- a/sklearn/_config.py
++++ b/sklearn/_config.py
+@@ -19,6 +19,37 @@ _global_config = {
+ _threadlocal = threading.local()
+ 
+ 
++class _ConfigDict(dict):
++    """Dict-like config container with backward-compatible equality."""
++
++    def __eq__(self, other):
++        if not isinstance(other, dict):
++            return NotImplemented
++
++        self_dict = dict(self)
++        other_dict = dict(other)
++
++        self_preserve = self_dict.pop("preserve_dataframe_dtypes", False)
++        other_preserve = other_dict.pop("preserve_dataframe_dtypes", False)
++
++        return self_dict == other_dict and self_preserve == other_preserve
++
++
++def _get_threadlocal_pandas_output_config():
++    """Get threadlocal config for pandas output behavior."""
++    if not hasattr(_threadlocal, "pandas_output_config"):
++        _threadlocal.pandas_output_config = {"preserve_dataframe_dtypes": False}
++    return _threadlocal.pandas_output_config
++
++
++def _get_preserve_dataframe_dtypes():
++    return _get_threadlocal_pandas_output_config()["preserve_dataframe_dtypes"]
++
++
++def _set_preserve_dataframe_dtypes(value):
++    _get_threadlocal_pandas_output_config()["preserve_dataframe_dtypes"] = value
++
++
+ def _get_threadlocal_config():
+     """Get a threadlocal **mutable** configuration. If the configuration
+     does not exist, copy the default global configuration."""
+@@ -42,7 +73,9 @@ def get_config():
+     """
+     # Return a copy of the threadlocal configuration so that users will
+     # not be able to modify the configuration with the returned dict.
+-    return _get_threadlocal_config().copy()
++    config = _ConfigDict(_get_threadlocal_config().copy())
++    config["preserve_dataframe_dtypes"] = _get_preserve_dataframe_dtypes()
++    return config
+ 
+ 
+ def set_config(
+@@ -54,6 +87,7 @@ def set_config(
+     enable_cython_pairwise_dist=None,
+     array_api_dispatch=None,
+     transform_output=None,
++    preserve_dataframe_dtypes=None,
+ ):
+     """Set global scikit-learn configuration
+ 
+@@ -134,6 +168,12 @@ def set_config(
+ 
+         .. versionadded:: 1.2
+ 
++    preserve_dataframe_dtypes : bool, default=None
++        If True and pandas output is enabled, try to preserve the dtypes of
++        the input DataFrame columns in the output DataFrame.
++
++        .. versionadded:: 1.3
++
+     See Also
+     --------
+     config_context : Context manager for global scikit-learn configuration.
+@@ -157,6 +197,8 @@ def set_config(
+         local_config["array_api_dispatch"] = array_api_dispatch
+     if transform_output is not None:
+         local_config["transform_output"] = transform_output
++    if preserve_dataframe_dtypes is not None:
++        _set_preserve_dataframe_dtypes(preserve_dataframe_dtypes)
+ 
+ 
+ @contextmanager
+@@ -170,6 +212,7 @@ def config_context(
+     enable_cython_pairwise_dist=None,
+     array_api_dispatch=None,
+     transform_output=None,
++    preserve_dataframe_dtypes=None,
+ ):
+     """Context manager for global scikit-learn configuration.
+ 
+@@ -249,6 +292,12 @@ def config_context(
+ 
+         .. versionadded:: 1.2
+ 
++    preserve_dataframe_dtypes : bool, default=None
++        If True and pandas output is enabled, try to preserve the dtypes of
++        the input DataFrame columns in the output DataFrame.
++
++        .. versionadded:: 1.3
++
+     Yields
+     ------
+     None.
+@@ -277,6 +326,7 @@ def config_context(
+     ValueError: Input contains NaN...
+     """
+     old_config = get_config()
++    old_preserve_dataframe_dtypes = _get_preserve_dataframe_dtypes()
+     set_config(
+         assume_finite=assume_finite,
+         working_memory=working_memory,
+@@ -286,9 +336,11 @@ def config_context(
+         enable_cython_pairwise_dist=enable_cython_pairwise_dist,
+         array_api_dispatch=array_api_dispatch,
+         transform_output=transform_output,
++        preserve_dataframe_dtypes=preserve_dataframe_dtypes,
+     )
+ 
+     try:
+         yield
+     finally:
+         set_config(**old_config)
++        _set_preserve_dataframe_dtypes(old_preserve_dataframe_dtypes)
+diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py
+index 335773c6a..83612fc13 100644
+--- a/sklearn/utils/_set_output.py
++++ b/sklearn/utils/_set_output.py
+@@ -12,6 +12,7 @@ def _wrap_in_pandas_container(
+     *,
+     columns,
+     index=None,
++    dtypes=None,
+ ):
+     """Create a Pandas DataFrame.
+ 
+@@ -36,6 +37,10 @@ def _wrap_in_pandas_container(
+     index : array-like, default=None
+         Index for data.
+ 
++    dtypes : ndarray, Series, or dict, default=None
++        Dtypes to preserve on the output columns. If provided, the wrapped
++        DataFrame is cast to these dtypes after it is created.
++
+     Returns
+     -------
+     dataframe : DataFrame
+@@ -57,9 +62,17 @@ def _wrap_in_pandas_container(
+             data_to_wrap.columns = columns
+         if index is not None:
+             data_to_wrap.index = index
+-        return data_to_wrap
++        output = data_to_wrap
++    else:
++        output = pd.DataFrame(data_to_wrap, index=index, columns=columns)
+ 
+-    return pd.DataFrame(data_to_wrap, index=index, columns=columns)
++    if dtypes is not None:
++        if hasattr(dtypes, "reindex"):
++            dtypes = dtypes.reindex(output.columns).dropna()
++            dtypes = dtypes.to_dict()
++        output = output.astype(dtypes)
++
++    return output
+ 
+ 
+ def _get_output_config(method, estimator=None):
+@@ -93,7 +106,17 @@ def _get_output_config(method, estimator=None):
+             f"output config must be 'default' or 'pandas' got {dense_config}"
+         )
+ 
+-    return {"dense": dense_config}
++    if "preserve_dataframe_dtypes" in est_sklearn_output_config:
++        preserve_dataframe_dtypes = est_sklearn_output_config[
++            "preserve_dataframe_dtypes"
++        ]
++    else:
++        preserve_dataframe_dtypes = get_config()["preserve_dataframe_dtypes"]
++
++    return {
++        "dense": dense_config,
++        "preserve_dataframe_dtypes": preserve_dataframe_dtypes,
++    }
+ 
+ 
+ def _wrap_data_with_container(method, data_to_wrap, original_input, estimator):
+@@ -127,10 +150,17 @@ def _wrap_data_with_container(method, data_to_wrap, original_input, estimator):
+         return data_to_wrap
+ 
+     # dense_config == "pandas"
++    dtypes = None
++    if output_config.get("preserve_dataframe_dtypes") and hasattr(
++        original_input, "dtypes"
++    ):
++        dtypes = original_input.dtypes
++
+     return _wrap_in_pandas_container(
+         data_to_wrap=data_to_wrap,
+         index=getattr(original_input, "index", None),
+         columns=estimator.get_feature_names_out,
++        dtypes=dtypes,
+     )
+ 
+ 
+@@ -208,7 +238,7 @@ class _SetOutputMixin:
+             setattr(cls, method, wrapped_method)
+ 
+     @available_if(_auto_wrap_is_configured)
+-    def set_output(self, *, transform=None):
++    def set_output(self, *, transform=None, preserve_dataframe_dtypes=None):
+         """Set output container.
+ 
+         See :ref:`sphx_glr_auto_examples_miscellaneous_plot_set_output.py`
+@@ -223,22 +253,31 @@ class _SetOutputMixin:
+             - `"pandas"`: DataFrame output
+             - `None`: Transform configuration is unchanged
+ 
++        preserve_dataframe_dtypes : bool, default=None
++            If True, preserve dtypes from the input DataFrame when pandas
++            output is enabled.
++
+         Returns
+         -------
+         self : estimator instance
+             Estimator instance.
+         """
+-        if transform is None:
++        if transform is None and preserve_dataframe_dtypes is None:
+             return self
+ 
+         if not hasattr(self, "_sklearn_output_config"):
+             self._sklearn_output_config = {}
+ 
+-        self._sklearn_output_config["transform"] = transform
++        if transform is not None:
++            self._sklearn_output_config["transform"] = transform
++        if preserve_dataframe_dtypes is not None:
++            self._sklearn_output_config["preserve_dataframe_dtypes"] = (
++                preserve_dataframe_dtypes
++            )
+         return self
+ 
+ 
+-def _safe_set_output(estimator, *, transform=None):
++def _safe_set_output(estimator, *, transform=None, preserve_dataframe_dtypes=None):
+     """Safely call estimator.set_output and error if it not available.
+ 
+     This is used by meta-estimators to set the output for child estimators.
+@@ -254,7 +293,12 @@ def _safe_set_output(estimator, *, transform=None):
+         - `"transform"`
+         - `"fit_transform"`
+ 
+-        If `None`, this operation is a no-op.
++        If `None`, this operation is a no-op unless
++        `preserve_dataframe_dtypes` is not `None`.
++
++    preserve_dataframe_dtypes : bool, default=None
++        If True, preserve dtypes from the input DataFrame when pandas
++        output is enabled.
+ 
+     Returns
+     -------
+@@ -262,10 +306,8 @@ def _safe_set_output(estimator, *, transform=None):
+         Estimator instance.
+     """
+     set_output_for_transform = (
+-        hasattr(estimator, "transform")
+-        or hasattr(estimator, "fit_transform")
+-        and transform is not None
+-    )
++        hasattr(estimator, "transform") or hasattr(estimator, "fit_transform")
++    ) and (transform is not None or preserve_dataframe_dtypes is not None)
+     if not set_output_for_transform:
+         # If estimator can not transform, then `set_output` does not need to be
+         # called.
+@@ -276,4 +318,7 @@ def _safe_set_output(estimator, *, transform=None):
+             f"Unable to configure output for {estimator} because `set_output` "
+             "is not available."
+         )
+-    return estimator.set_output(transform=transform)
++    return estimator.set_output(
++        transform=transform,
++        preserve_dataframe_dtypes=preserve_dataframe_dtypes,
++    )

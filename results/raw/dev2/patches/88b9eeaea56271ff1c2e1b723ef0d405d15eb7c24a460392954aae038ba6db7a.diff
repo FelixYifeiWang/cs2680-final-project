@@ -1,0 +1,46 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..fe308746c3 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -673,6 +673,26 @@ class RcParams(MutableMapping, dict):
+         elif key == "backend" and self is globals().get("rcParams"):
+             val = dict.__getitem__(self, key)
+             if val is rcsetup._auto_backend_sentinel:
++                # If pyplot has already selected a backend, return that without
++                # re-running auto backend resolution, which can close figures.
++                plt = sys.modules.get('matplotlib.pyplot')
++                if plt is not None:
++                    import matplotlib.backends
++                    backend = getattr(matplotlib.backends, 'backend', None)
++                    if backend is not None:
++                        return backend
++                    # Fall back to inferring the backend from an existing
++                    # figure manager (if any).  This covers the case where the
++                    # backend has been selected but matplotlib.backends.backend
++                    # has not yet been populated.
++                    manager = next(iter(plt._pylab_helpers.Gcf.figs.values()),
++                                   None)
++                    if manager is not None:
++                        canvas_backend = manager.canvas.__class__.__module__
++                        canvas_backend = canvas_backend.rsplit('.', 1)[-1]
++                        if canvas_backend.startswith('backend_'):
++                            return rcsetup.validate_backend(
++                                canvas_backend[len('backend_'):])
+                 from matplotlib import pyplot as plt
+                 plt.switch_backend(rcsetup._auto_backend_sentinel)
+ 
+@@ -1175,6 +1195,14 @@ def get_backend():
+     --------
+     matplotlib.use
+     """
++    # Accessing rcParams['backend'] may trigger backend auto-resolution, which
++    # can have side effects (notably closing figures) if pyplot has already
++    # been imported.  When pyplot is loaded, prefer the backend name that was
++    # last set by pyplot.switch_backend().
++    if 'matplotlib.pyplot' in sys.modules:
++        import matplotlib.backends
++        if hasattr(matplotlib.backends, 'backend'):
++            return matplotlib.backends.backend
+     return rcParams['backend']
+ 
+ 

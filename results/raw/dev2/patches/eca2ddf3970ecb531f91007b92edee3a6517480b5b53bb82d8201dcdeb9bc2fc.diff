@@ -1,0 +1,71 @@
+diff --git a/pylint/config/utils.py b/pylint/config/utils.py
+index 91e4ff86f..9eefdc002 100644
+--- a/pylint/config/utils.py
++++ b/pylint/config/utils.py
+@@ -131,10 +131,14 @@ def _convert_option_to_argument(
+     )
+ 
+ 
++def _escape_csv_value(value: str) -> str:
++    return value.replace("\\", "\\\\").replace(",", "\\,")
++
++
+ def _parse_rich_type_value(value: Any) -> str:
+     """Parse rich (toml) types into strings."""
+     if isinstance(value, (list, tuple)):
+-        return ",".join(_parse_rich_type_value(i) for i in value)
++        return ",".join(_escape_csv_value(_parse_rich_type_value(i)) for i in value)
+     if isinstance(value, re.Pattern):
+         return str(value.pattern)
+     if isinstance(value, dict):
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..e6efe79ac 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -219,6 +219,8 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     ['a']
+     >>> _splitstrip('a,\nb,\nc,')
+     ['a', 'b', 'c']
++    >>> _splitstrip(r'a\,b,c')
++    ['a,b', 'c']
+ 
+     :type string: str or unicode
+     :param string: a csv line
+@@ -229,7 +231,36 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    words: list[str] = []
++    current: list[str] = []
++    escaped = False
++
++    for char in string:
++        if escaped:
++            if char in {sep, "\\"}:
++                current.append(char)
++            else:
++                current.append("\\")
++                current.append(char)
++            escaped = False
++        elif char == "\\":
++            escaped = True
++        elif char == sep:
++            word = "".join(current).strip()
++            if word:
++                words.append(word)
++            current = []
++        else:
++            current.append(char)
++
++    if escaped:
++        current.append("\\")
++
++    word = "".join(current).strip()
++    if word:
++        words.append(word)
++
++    return words
+ 
+ 
+ def _unquote(string: str) -> str:

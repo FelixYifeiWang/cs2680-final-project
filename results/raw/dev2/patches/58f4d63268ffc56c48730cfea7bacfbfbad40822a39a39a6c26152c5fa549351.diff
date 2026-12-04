@@ -1,0 +1,20 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..816dbf2d33 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1175,6 +1175,15 @@ def get_backend():
+     --------
+     matplotlib.use
+     """
++    # If pyplot has already selected a backend, use that live state instead of
++    # reading rcParams["backend"].  The latter can trigger auto-resolution of
++    # the backend sentinel, which may close existing figures (e.g. after an
++    # rc_context restores the original rcParams).
++    if 'matplotlib.pyplot' in sys.modules:
++        import matplotlib.backends
++        backend = getattr(matplotlib.backends, 'backend', None)
++        if backend is not None:
++            return backend
+     return rcParams['backend']
+ 
+ 

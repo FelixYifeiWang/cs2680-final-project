@@ -1,0 +1,6 @@
+signal,source,wrong_fires,wrong_n,correct_fires,correct_n
+v1: related existing tests fail,v1 held-out,2,14,5,26
+v1: any v1 check reports a failure,v1 held-out,2,14,6,26
+v2: critic objects (K),v2 eval2,1,13,4,27
+v2: verified failing probe (E2),v2 eval2,0,13,5,27
+v2: existing-test regression,v2 eval2,0,13,0,27

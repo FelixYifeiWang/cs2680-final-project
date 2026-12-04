@@ -1,0 +1,151 @@
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 30a5fd175..c68e80b5b 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -53,6 +53,75 @@ def _csv_transformer(value: str) -> Sequence[str]:
+     return pylint_utils._check_csv(value)
+ 
+ 
++def _split_regex_csv(value: str) -> Sequence[str]:
++    """Split a comma-separated list of regular expressions.
++
++    Commas inside balanced parentheses, braces or character classes are treated
++    as part of the regular expression, and a backslash can be used to escape a
++    top-level comma.
++    """
++    patterns: list[str] = []
++    pattern: list[str] = []
++    paren_depth = 0
++    brace_depth = 0
++    in_char_class = False
++    escaped = False
++
++    for char in value:
++        if escaped:
++            pattern.append(char)
++            escaped = False
++            continue
++
++        if char == "\\":
++            pattern.append(char)
++            escaped = True
++            continue
++
++        if char == "[" and not in_char_class:
++            in_char_class = True
++            pattern.append(char)
++            continue
++        if char == "]" and in_char_class:
++            in_char_class = False
++            pattern.append(char)
++            continue
++        if char == "(" and not in_char_class:
++            paren_depth += 1
++            pattern.append(char)
++            continue
++        if char == ")" and not in_char_class and paren_depth > 0:
++            paren_depth -= 1
++            pattern.append(char)
++            continue
++        if char == "{" and not in_char_class:
++            brace_depth += 1
++            pattern.append(char)
++            continue
++        if char == "}" and not in_char_class and brace_depth > 0:
++            brace_depth -= 1
++            pattern.append(char)
++            continue
++        if (
++            char == ","
++            and not in_char_class
++            and paren_depth == 0
++            and brace_depth == 0
++        ):
++            candidate = "".join(pattern).strip()
++            if candidate:
++                patterns.append(candidate)
++            pattern = []
++            continue
++
++        pattern.append(char)
++
++    candidate = "".join(pattern).strip()
++    if candidate:
++        patterns.append(candidate)
++    return patterns
++
++
+ YES_VALUES = {"y", "yes", "true"}
+ NO_VALUES = {"n", "no", "false"}
+ 
+@@ -114,7 +183,7 @@ def _regex_transformer(value: str) -> Pattern[str]:
+ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions."""
+     patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
++    for pattern in _split_regex_csv(value):
+         patterns.append(_regex_transformer(pattern))
+     return patterns
+ 
+@@ -122,7 +191,7 @@ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+ def _regexp_paths_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions paths."""
+     patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
++    for pattern in _split_regex_csv(value):
+         patterns.append(
+             re.compile(
+                 str(pathlib.PureWindowsPath(pattern)).replace("\\", "\\\\")
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..f42261096 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -219,6 +219,8 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     ['a']
+     >>> _splitstrip('a,\nb,\nc,')
+     ['a', 'b', 'c']
++    >>> _splitstrip(r'a\\,b,c')
++    ['a,b', 'c']
+ 
+     :type string: str or unicode
+     :param string: a csv line
+@@ -227,9 +229,37 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :param sep: field separator, default to the comma (',')
+ 
+     :rtype: str or unicode
+-    :return: the unquoted string (or the input string if it wasn't quoted)
++    :return: the list of stripped fields, with escaped separators preserved as
++        part of a field
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    if not string:
++        return []
++    if len(sep) != 1:
++        return [word.strip() for word in string.split(sep) if word.strip()]
++
++    words: list[str] = []
++    word: list[str] = []
++    index = 0
++    while index < len(string):
++        char = string[index]
++        if char == "\\" and index + 1 < len(string) and string[index + 1] == sep:
++            word.append(sep)
++            index += 2
++            continue
++        if char == sep:
++            stripped = "".join(word).strip()
++            if stripped:
++                words.append(stripped)
++            word = []
++            index += 1
++            continue
++        word.append(char)
++        index += 1
++
++    stripped = "".join(word).strip()
++    if stripped:
++        words.append(stripped)
++    return words
+ 
+ 
+ def _unquote(string: str) -> str:

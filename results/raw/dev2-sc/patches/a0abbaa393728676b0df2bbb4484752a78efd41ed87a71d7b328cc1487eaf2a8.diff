@@ -1,0 +1,170 @@
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 30a5fd175..f8268b097 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -111,16 +111,24 @@ def _regex_transformer(value: str) -> Pattern[str]:
+         raise argparse.ArgumentTypeError(msg) from e
+ 
+ 
+-def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
++def _regexp_csv_transfomer(value: str | Sequence[str]) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions."""
++    if getattr(value, "_is_from_rich_config", False):
++        return [_regex_transformer(value)]
++
+     patterns: list[Pattern[str]] = []
+     for pattern in _csv_transformer(value):
+         patterns.append(_regex_transformer(pattern))
+     return patterns
+ 
+ 
+-def _regexp_paths_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
++def _regexp_paths_csv_transfomer(
++    value: str | Sequence[str],
++) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions paths."""
++    if getattr(value, "_is_from_rich_config", False):
++        value = [value]
++
+     patterns: list[Pattern[str]] = []
+     for pattern in _csv_transformer(value):
+         patterns.append(
+diff --git a/pylint/config/arguments_manager.py b/pylint/config/arguments_manager.py
+index b99c9476f..ead255fb6 100644
+--- a/pylint/config/arguments_manager.py
++++ b/pylint/config/arguments_manager.py
+@@ -396,7 +396,11 @@ class _ArgumentsManager:
+ 
+     def set_option(self, optname: str, value: Any) -> None:
+         """Set an option on the namespace object."""
++        parsed_value = _parse_rich_type_value(value)
++        if isinstance(parsed_value, str):
++            parsed_value = str(parsed_value)
++
+         self.config = self._arg_parser.parse_known_args(
+-            [f"--{optname.replace('_', '-')}", _parse_rich_type_value(value)],
++            [f"--{optname.replace('_', '-')}", parsed_value],
+             self.config,
+         )[0]
+diff --git a/pylint/config/config_file_parser.py b/pylint/config/config_file_parser.py
+index efc085e59..9bfdd7c5f 100644
+--- a/pylint/config/config_file_parser.py
++++ b/pylint/config/config_file_parser.py
+@@ -10,7 +10,7 @@ import configparser
+ import os
+ import sys
+ from pathlib import Path
+-from typing import TYPE_CHECKING, Dict, List, Tuple
++from typing import TYPE_CHECKING, Any, Dict, List, Tuple
+ 
+ from pylint.config.utils import _parse_rich_type_value
+ 
+@@ -22,7 +22,7 @@ else:
+ if TYPE_CHECKING:
+     from pylint.lint import PyLinter
+ 
+-PylintConfigFileData = Tuple[Dict[str, str], List[str]]
++PylintConfigFileData = Tuple[Dict[str, Any], List[Any]]
+ 
+ 
+ class _RawConfParser:
+@@ -39,8 +39,8 @@ class _RawConfParser:
+         with open(file_path, encoding="utf_8_sig") as fp:
+             parser.read_file(fp)
+ 
+-        config_content: dict[str, str] = {}
+-        options: list[str] = []
++        config_content: dict[str, Any] = {}
++        options: list[Any] = []
+         ini_file_with_sections = _RawConfParser._ini_file_with_sections(file_path)
+         for section in parser.sections():
+             if ini_file_with_sections and not section.startswith("pylint"):
+@@ -72,8 +72,8 @@ class _RawConfParser:
+         except KeyError:
+             return {}, []
+ 
+-        config_content: dict[str, str] = {}
+-        options: list[str] = []
++        config_content: dict[str, Any] = {}
++        options: list[Any] = []
+         for opt, values in sections_values.items():
+             if isinstance(values, dict):
+                 for config, value in values.items():
+diff --git a/pylint/config/config_initialization.py b/pylint/config/config_initialization.py
+index 514bdcd81..5df8ff9db 100644
+--- a/pylint/config/config_initialization.py
++++ b/pylint/config/config_initialization.py
+@@ -58,7 +58,7 @@ def _config_initialization(
+ 
+     # Load plugins if specified in the config file
+     if "load-plugins" in config_data:
+-        linter.load_plugin_modules(utils._splitstrip(config_data["load-plugins"]))
++        linter.load_plugin_modules(utils._check_csv(config_data["load-plugins"]))
+ 
+     unrecognized_options_message = None
+     # First we parse any options from a configuration file
+@@ -168,14 +168,22 @@ def _order_all_first(config_args: list[str], *, joined: bool) -> list[str]:
+     all_action = ""
+ 
+     for i, arg in enumerate(config_args):
++        if not isinstance(arg, str):
++            continue
++
+         if joined and (arg.startswith("--enable=") or arg.startswith("--disable=")):
+-            value = arg.split("=")[1]
++            value: str | list[str] = arg.split("=", 1)[1]
+         elif arg in {"--enable", "--disable"}:
+             value = config_args[i + 1]
+         else:
+             continue
+ 
+-        if "all" not in (msg.strip() for msg in value.split(",")):
++        if isinstance(value, str):
++            values = (msg.strip() for msg in value.split(","))
++        else:
++            values = (msg.strip() for msg in value)
++
++        if "all" not in values:
+             continue
+ 
+         arg = arg.split("=")[0]
+diff --git a/pylint/config/utils.py b/pylint/config/utils.py
+index 91e4ff86f..de6ea1ca3 100644
+--- a/pylint/config/utils.py
++++ b/pylint/config/utils.py
+@@ -23,6 +23,13 @@ from pylint.config.argument import (
+ from pylint.config.callback_actions import _CallbackAction
+ from pylint.config.exceptions import ArgumentPreprocessingError
+ 
++
++class _RawConfValue(str):
++    """String value originating from a rich configuration source."""
++
++    _is_from_rich_config = True
++
++
+ if TYPE_CHECKING:
+     from pylint.lint.run import Run
+ 
+@@ -131,15 +138,15 @@ def _convert_option_to_argument(
+     )
+ 
+ 
+-def _parse_rich_type_value(value: Any) -> str:
+-    """Parse rich (toml) types into strings."""
++def _parse_rich_type_value(value: Any) -> str | list[str]:
++    """Parse rich (toml) types into argparse-compatible values."""
+     if isinstance(value, (list, tuple)):
+-        return ",".join(_parse_rich_type_value(i) for i in value)
++        return [_parse_rich_type_value(i) for i in value]
+     if isinstance(value, re.Pattern):
+-        return str(value.pattern)
++        return _RawConfValue(str(value.pattern))
+     if isinstance(value, dict):
+-        return ",".join(f"{k}:{v}" for k, v in value.items())
+-    return str(value)
++        return _RawConfValue(",".join(f"{k}:{v}" for k, v in value.items()))
++    return _RawConfValue(str(value))
+ 
+ 
+ # pylint: disable-next=unused-argument

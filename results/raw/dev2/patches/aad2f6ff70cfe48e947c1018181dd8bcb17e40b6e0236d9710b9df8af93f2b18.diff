@@ -1,0 +1,82 @@
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 30a5fd175..a1fa098ca 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -114,8 +114,14 @@ def _regex_transformer(value: str) -> Pattern[str]:
+ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions."""
+     patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
+-        patterns.append(_regex_transformer(pattern))
++    regex_values = _csv_transformer(value)
++    try:
++        for pattern in regex_values:
++            patterns.append(_regex_transformer(pattern))
++    except argparse.ArgumentTypeError:
++        if len(regex_values) > 1:
++            return [_regex_transformer(value)]
++        raise
+     return patterns
+ 
+ 
+@@ -125,14 +131,13 @@ def _regexp_paths_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     for pattern in _csv_transformer(value):
+         patterns.append(
+             re.compile(
+-                str(pathlib.PureWindowsPath(pattern)).replace("\\", "\\\\")
++                str(pathlib.PureWindowsPath(pattern)).replace(chr(92), chr(92) * 2)
+                 + "|"
+                 + pathlib.PureWindowsPath(pattern).as_posix()
+             )
+         )
+     return patterns
+ 
+-
+ _TYPE_TRANSFORMERS: dict[str, Callable[[str], _ArgumentTypes]] = {
+     "choice": str,
+     "csv": _csv_transformer,
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..baf5268ce 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -213,6 +213,9 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     """Return a list of stripped string by splitting the string given as
+     argument on `sep` (',' by default), empty strings are discarded.
+ 
++    Use a backslash to escape separators that should be kept as part of an
++    item, e.g. ``foo\\,bar``.
++
+     >>> _splitstrip('a, b, c   ,  4,,')
+     ['a', 'b', 'c', '4']
+     >>> _splitstrip('a')
+@@ -229,7 +232,29 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    if not string:
++        return []
++
++    values: list[str] = []
++    start = 0
++    for i, char in enumerate(string):
++        if char != sep:
++            continue
++        backslashes = 0
++        j = i - 1
++        while j >= 0 and string[j] == "\\":
++            backslashes += 1
++            j -= 1
++        if backslashes % 2 == 0:
++            value = string[start:i].strip()
++            if value:
++                values.append(value)
++            start = i + 1
++
++    value = string[start:].strip()
++    if value:
++        values.append(value)
++    return values
+ 
+ 
+ def _unquote(string: str) -> str:

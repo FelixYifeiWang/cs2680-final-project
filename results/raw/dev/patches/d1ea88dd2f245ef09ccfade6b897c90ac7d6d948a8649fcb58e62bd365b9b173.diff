@@ -1,0 +1,44 @@
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..42d3f19 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,12 +386,18 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
++        if body is None:
++            if self.method is not None and self.method.upper() in ('GET', 'HEAD'):
++                return
++
++            self.headers['Content-Length'] = '0'
++            return
++
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+             body.seek(0, 0)
+-        elif body is not None:
++        else:
+             self.headers['Content-Length'] = str(len(body))
+ 
+     def prepare_auth(self, auth):
+diff --git a/requests/sessions.py b/requests/sessions.py
+index 2687cb6..ec4bb8b 100644
+--- a/requests/sessions.py
++++ b/requests/sessions.py
+@@ -112,8 +112,13 @@ class SessionRedirectMixin(object):
+             if resp.status_code in (codes.moved, codes.found) and req.method == 'POST':
+                 method = 'GET'
+ 
+-            # Remove the cookie headers that were sent.
++            # Remove the cookie and body headers that were sent.
+             headers = req.headers
++            if method in ('GET', 'HEAD'):
++                try:
++                    del headers['Content-Length']
++                except KeyError:
++                    pass
+             try:
+                 del headers['Cookie']
+             except KeyError:

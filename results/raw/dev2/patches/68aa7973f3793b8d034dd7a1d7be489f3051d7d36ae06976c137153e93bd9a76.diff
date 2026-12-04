@@ -1,0 +1,57 @@
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..c55cd2c6f 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -229,7 +229,51 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :rtype: str or unicode
+     :return: the unquoted string (or the input string if it wasn't quoted)
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    if not string:
++        return []
++
++    parts: list[str] = []
++    current: list[str] = []
++    brace_depth = 0
++    in_char_class = False
++    backslashes = 0
++
++    for char in string:
++        if (
++            char == sep
++            and brace_depth == 0
++            and not in_char_class
++            and backslashes % 2 == 0
++        ):
++            value = "".join(current).strip()
++            if value:
++                parts.append(value)
++            current = []
++            backslashes = 0
++            continue
++
++        current.append(char)
++        if char == "\\":
++            backslashes += 1
++            continue
++
++        escaped = backslashes % 2 == 1
++        backslashes = 0
++        if escaped:
++            continue
++        if char == "[":
++            in_char_class = True
++        elif char == "]" and in_char_class:
++            in_char_class = False
++        elif char == "{" and not in_char_class:
++            brace_depth += 1
++        elif char == "}" and brace_depth and not in_char_class:
++            brace_depth -= 1
++
++    value = "".join(current).strip()
++    if value:
++        parts.append(value)
++    return parts
+ 
+ 
+ def _unquote(string: str) -> str:

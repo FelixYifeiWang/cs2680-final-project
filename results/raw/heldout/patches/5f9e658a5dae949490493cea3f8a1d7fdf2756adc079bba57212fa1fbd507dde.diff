@@ -1,0 +1,57 @@
+diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py
+index c6a5f9f063..180e0920af 100644
+--- a/sympy/polys/factortools.py
++++ b/sympy/polys/factortools.py
+@@ -24,7 +24,7 @@
+     dmp_ground,
+     dup_inflate,
+     dmp_exclude, dmp_include,
+-    dmp_inject, dmp_eject,
++    dmp_inject, dmp_eject, dmp_permute,
+     dup_terms_gcd, dmp_terms_gcd)
+ 
+ from sympy.polys.densearith import (
+@@ -1135,7 +1135,7 @@ def dup_ext_factor(f, K):
+     return lc, factors
+ 
+ 
+-def dmp_ext_factor(f, u, K):
++def _dmp_ext_factor(f, u, K):
+     """Factor multivariate polynomials over algebraic number fields. """
+     if not u:
+         return dup_ext_factor(f, K)
+@@ -1165,6 +1165,34 @@ def dmp_ext_factor(f, u, K):
+     return lc, dmp_trial_division(F, factors, u, K)
+ 
+ 
++def dmp_ext_factor(f, u, K):
++    """Factor multivariate polynomials over algebraic number fields. """
++    lc, factors = _dmp_ext_factor(f, u, K)
++    fm = dmp_ground_monic(f, u, K)
++
++    if u and len(factors) == 1 and sum(1 for d in dmp_degree_list(f, u) if d > 0) > 1:
++        perm = list(reversed(range(u + 1)))
++        f_perm = dmp_permute(f, perm, u, K)
++        _, perm_factors = _dmp_ext_factor(f_perm, u, K)
++        perm_factors = [(dmp_permute(g, perm, u, K), k)
++                        for g, k in perm_factors]
++
++        if perm_factors and perm_factors != factors:
++            factors = _sort_factors(factors + perm_factors)
++
++    factors = _sort_factors(factors)
++
++    prod = dmp_one(u, K)
++    for g, k in factors:
++        prod = dmp_mul(prod, dmp_pow(g, k, u, K), u, K)
++
++    q, r = dmp_div(fm, prod, u, K)
++    if dmp_zero_p(r, u) and all(d <= 0 for d in dmp_degree_list(q, u)):
++        lc = K.mul(lc, dmp_ground_LC(q, u, K))
++
++    return lc, factors
++
++
+ def dup_gf_factor(f, K):
+     """Factor univariate polynomials over finite fields. """
+     f = dup_convert(f, K, K.dom)

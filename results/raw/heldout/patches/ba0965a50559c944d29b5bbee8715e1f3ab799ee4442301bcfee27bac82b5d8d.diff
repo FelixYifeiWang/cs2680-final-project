@@ -1,0 +1,33 @@
+diff --git a/xarray/core/rolling.py b/xarray/core/rolling.py
+index c194ec08..a8d140b3 100644
+--- a/xarray/core/rolling.py
++++ b/xarray/core/rolling.py
+@@ -953,12 +953,12 @@ class Coarsen(CoarsenArithmetic, Generic[T_Xarray]):
+                 f"'window_dim' includes dimensions that will not be coarsened: {extra_windows}"
+             )
+ 
+-        reshaped = Dataset()
+         if isinstance(self.obj, DataArray):
+             obj = self.obj._to_temp_dataset()
+         else:
+             obj = self.obj
+ 
++        reshaped = Dataset(coords=obj.coords)
+         reshaped.attrs = obj.attrs if keep_attrs else {}
+ 
+         for key, var in obj.variables.items():
+@@ -973,12 +973,10 @@ class Coarsen(CoarsenArithmetic, Generic[T_Xarray]):
+             else:
+                 reshaped[key] = var
+ 
+-        should_be_coords = set(window_dim) & set(self.obj.coords)
+-        result = reshaped.set_coords(should_be_coords)
+         if isinstance(self.obj, DataArray):
+-            return self.obj._from_temp_dataset(result)
++            return self.obj._from_temp_dataset(reshaped)
+         else:
+-            return result
++            return reshaped
+ 
+ 
+ class DataArrayCoarsen(Coarsen["DataArray"]):

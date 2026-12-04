@@ -1,0 +1,19 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..e1187bc375 100755
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1175,6 +1175,14 @@ def get_backend():
+     --------
+     matplotlib.use
+     """
++    backend = rcParams._get_backend_or_none()
++    if backend is not None:
++        return backend
++
++    backend_mod = sys.modules.get('matplotlib.backends')
++    if backend_mod is not None and hasattr(backend_mod, 'backend'):
++        return backend_mod.backend
++
+     return rcParams['backend']
+ 
+ 

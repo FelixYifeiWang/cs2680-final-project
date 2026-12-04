@@ -1,0 +1,8 @@
+config,submitted: no check,submitted: check saw no failure,submitted despite failing check,returned: repair failed,returned: fixed
+R,0,0,0,11,3
+B-jev,7,0,0,5,2
+B-oai,6,0,0,7,1
+C-jev,0,6,0,8,0
+C-oai,0,6,2,5,1
+D-jev,0,7,0,6,1
+D-oai,0,5,2,7,0

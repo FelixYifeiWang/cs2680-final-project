@@ -1,0 +1,72 @@
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..6742611 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,12 +386,16 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
++        if body is None:
++            if self.method != 'GET':
++                self.headers['Content-Length'] = '0'
++            return
++
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+             body.seek(0, 0)
+-        elif body is not None:
++        else:
+             self.headers['Content-Length'] = str(len(body))
+ 
+     def prepare_auth(self, auth):
+diff --git a/requests/packages/urllib3/connectionpool.py b/requests/packages/urllib3/connectionpool.py
+index 51c87f5..0dc12f1 100644
+--- a/requests/packages/urllib3/connectionpool.py
++++ b/requests/packages/urllib3/connectionpool.py
+@@ -193,9 +193,13 @@ class HTTPConnectionPool(ConnectionPool, RequestMethods):
+         self.num_connections += 1
+         log.info("Starting new HTTP connection (%d): %s" %
+                  (self.num_connections, self.host))
+-        return HTTPConnection(host=self.host,
+-                              port=self.port,
+-                              strict=self.strict)
++        try:
++            return HTTPConnection(host=self.host,
++                                  port=self.port,
++                                  strict=self.strict)
++        except TypeError:
++            return HTTPConnection(host=self.host,
++                                  port=self.port)
+ 
+     def _get_conn(self, timeout=None):
+         """
+@@ -537,13 +541,21 @@ class HTTPSConnectionPool(HTTPConnectionPool):
+                 raise SSLError("Can't connect to HTTPS URL because the SSL "
+                                "module is not available.")
+ 
+-            return HTTPSConnection(host=self.host,
+-                                   port=self.port,
+-                                   strict=self.strict)
++            try:
++                return HTTPSConnection(host=self.host,
++                                       port=self.port,
++                                       strict=self.strict)
++            except TypeError:
++                return HTTPSConnection(host=self.host,
++                                       port=self.port)
+ 
+-        connection = VerifiedHTTPSConnection(host=self.host,
+-                                             port=self.port,
+-                                             strict=self.strict)
++        try:
++            connection = VerifiedHTTPSConnection(host=self.host,
++                                                 port=self.port,
++                                                 strict=self.strict)
++        except TypeError:
++            connection = VerifiedHTTPSConnection(host=self.host,
++                                                 port=self.port)
+         connection.set_cert(key_file=self.key_file, cert_file=self.cert_file,
+                             cert_reqs=self.cert_reqs, ca_certs=self.ca_certs)
+ 

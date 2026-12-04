@@ -1,0 +1,24 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 79d7e4f46..864dcd219 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -271,7 +271,8 @@ class PyXrefMixin:
+                   contnode: Node = None, env: BuildEnvironment = None) -> Node:
+         result = super().make_xref(rolename, domain, target,  # type: ignore
+                                    innernode, contnode, env)
+-        result['refspecific'] = True
++        if target.startswith('.'):
++            result['refspecific'] = True
+         if target.startswith(('.', '~')):
+             prefix, result['reftarget'] = target[0], target[1:]
+             if prefix == '.':
+@@ -1315,6 +1316,9 @@ class PythonDomain(Domain):
+         else:
+             return make_refnode(builder, fromdocname, obj[0], obj[1], contnode, name)
+ 
++    def process_field_xref(self, pnode: pending_xref) -> None:
++        pnode.attributes.update(self.env.ref_context)
++
+     def resolve_any_xref(self, env: BuildEnvironment, fromdocname: str, builder: Builder,
+                          target: str, node: pending_xref, contnode: Element
+                          ) -> List[Tuple[str, Element]]:

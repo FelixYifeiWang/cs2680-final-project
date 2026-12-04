@@ -1,0 +1,65 @@
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 30a5fd175..3584a1281 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -114,8 +114,12 @@ def _regex_transformer(value: str) -> Pattern[str]:
+ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions."""
+     patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
+-        patterns.append(_regex_transformer(pattern))
++    regexes = _csv_transformer(value)
++    try:
++        for pattern in regexes:
++            patterns.append(_regex_transformer(pattern))
++    except argparse.ArgumentTypeError:
++        return [_regex_transformer(value)]
+     return patterns
+ 
+ 
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..c246ef2cc 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -219,6 +219,8 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     ['a']
+     >>> _splitstrip('a,\nb,\nc,')
+     ['a', 'b', 'c']
++    >>> _splitstrip(r'a\\,b')
++    ['a,b']
+ 
+     :type string: str or unicode
+     :param string: a csv line
+@@ -227,9 +229,30 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :param sep: field separator, default to the comma (',')
+ 
+     :rtype: str or unicode
+-    :return: the unquoted string (or the input string if it wasn't quoted)
++    :return: the list of stripped fields, with escaped separators preserved as
++        a single item
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    words: list[str] = []
++    current: list[str] = []
++    index = 0
++    while index < len(string):
++        char = string[index]
++        if char == "\\" and index + 1 < len(string) and string[index + 1] == sep:
++            current.append(sep)
++            index += 2
++            continue
++        if char == sep:
++            word = "".join(current).strip()
++            if word:
++                words.append(word)
++            current = []
++        else:
++            current.append(char)
++        index += 1
++    word = "".join(current).strip()
++    if word:
++        words.append(word)
++    return words
+ 
+ 
+ def _unquote(string: str) -> str:

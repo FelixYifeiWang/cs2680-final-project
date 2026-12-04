@@ -1,0 +1,42 @@
+[
+ {
+  "contrast": "D-jev - C-jev",
+  "tasks": 10,
+  "mean_diff": 0.0,
+  "ci_low": 0.0,
+  "ci_high": 0.0,
+  "p_signflip": 1.0,
+  "diffs": {
+   "astropy__astropy-14365": 0.0,
+   "django__django-14404": 0.0,
+   "django__django-14752": 0.0,
+   "django__django-14787": 0.0,
+   "matplotlib__matplotlib-23314": 0.0,
+   "matplotlib__matplotlib-23412": 0.0,
+   "pylint-dev__pylint-4661": 0.0,
+   "scikit-learn__scikit-learn-25102": 0.0,
+   "sphinx-doc__sphinx-7462": 0.0,
+   "sympy__sympy-19040": 0.0
+  }
+ },
+ {
+  "contrast": "D-oai - C-oai",
+  "tasks": 10,
+  "mean_diff": 0.0,
+  "ci_low": 0.0,
+  "ci_high": 0.0,
+  "p_signflip": 1.0,
+  "diffs": {
+   "astropy__astropy-14365": 0.0,
+   "django__django-14404": 0.0,
+   "django__django-14752": 0.0,
+   "django__django-14787": 0.0,
+   "matplotlib__matplotlib-23314": 0.0,
+   "matplotlib__matplotlib-23412": 0.0,
+   "pylint-dev__pylint-4661": 0.0,
+   "scikit-learn__scikit-learn-25102": 0.0,
+   "sphinx-doc__sphinx-7462": 0.0,
+   "sympy__sympy-19040": 0.0
+  }
+ }
+]

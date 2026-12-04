@@ -1,0 +1,37 @@
+diff --git a/django/template/autoreload.py b/django/template/autoreload.py
+index 84c8554165..57b9f843bd 100644
+--- a/django/template/autoreload.py
++++ b/django/template/autoreload.py
+@@ -17,7 +17,9 @@ def get_template_directories():
+         if not isinstance(backend, DjangoTemplates):
+             continue
+ 
+-        items.update(cwd / to_path(dir) for dir in backend.engine.dirs)
++        items.update(
++            cwd / to_path(dir) for dir in backend.engine.dirs if dir
++        )
+ 
+         for loader in backend.engine.template_loaders:
+             if not hasattr(loader, "get_dirs"):
+@@ -25,7 +27,7 @@ def get_template_directories():
+             items.update(
+                 cwd / to_path(directory)
+                 for directory in loader.get_dirs()
+-                if not is_django_path(directory)
++                if directory and not is_django_path(directory)
+             )
+     return items
+ 
+diff --git a/django/template/backends/base.py b/django/template/backends/base.py
+index 240733e6f4..b6f20e9974 100644
+--- a/django/template/backends/base.py
++++ b/django/template/backends/base.py
+@@ -17,7 +17,7 @@ class BaseEngine:
+         """
+         params = params.copy()
+         self.name = params.pop("NAME")
+-        self.dirs = list(params.pop("DIRS"))
++        self.dirs = [directory for directory in params.pop("DIRS") if directory]
+         self.app_dirs = params.pop("APP_DIRS")
+         if params:
+             raise ImproperlyConfigured(

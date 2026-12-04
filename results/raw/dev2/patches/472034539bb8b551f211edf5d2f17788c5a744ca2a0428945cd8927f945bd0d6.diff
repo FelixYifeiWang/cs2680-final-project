@@ -1,0 +1,27 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index f2560117d2..b5ee18c7be 100755
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -916,7 +916,9 @@ class Model(metaclass=ModelBase):
+ 
+         collector = Collector(using=using)
+         collector.collect([self], keep_parents=keep_parents)
+-        return collector.delete()
++        deleted = collector.delete()
++        self.pk = None
++        return deleted
+ 
+     delete.alters_data = True
+ 
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index 92fe4affb9..5ebfab3915 100755
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -277,6 +277,7 @@ class Collector:
+             if self.can_fast_delete(instance):
+                 with transaction.mark_for_rollback_on_error():
+                     count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)
++                instance.pk = None
+                 return count, {model._meta.label: count}
+ 
+         with transaction.atomic(using=self.using, savepoint=False):

@@ -1,0 +1,37 @@
+diff --git a/sympy/codegen/ast.py b/sympy/codegen/ast.py
+index a02714b174..7db26b5443 100644
+--- a/sympy/codegen/ast.py
++++ b/sympy/codegen/ast.py
+@@ -132,6 +132,7 @@
+ 
+ from sympy.core.relational import (Ge, Gt, Le, Lt)
+ from sympy.core import Symbol, Tuple, Dummy
++from sympy.core.symbol import Str
+ from sympy.core.basic import Basic
+ from sympy.core.expr import Expr
+ from sympy.core.numbers import Float, Integer, oo
+@@ -898,12 +899,24 @@ class String(Token):
+     not_in_args = ['text']
+     is_Atom = True
+ 
++    @property
++    def args(self):
++        return (Str(self.text),)
++
+     @classmethod
+     def _construct_text(cls, text):
++        if isinstance(text, Str):
++            text = text.name
+         if not isinstance(text, str):
+             raise TypeError("Argument text is not a string type.")
+         return text
+ 
++    def atoms(self, *types):
++        if not types:
++            return {self}
++        types = tuple(t if isinstance(t, type) else type(t) for t in types)
++        return {self} if isinstance(self, types) else set()
++
+     def _sympystr(self, printer, *args, **kwargs):
+         return self.text
+ 

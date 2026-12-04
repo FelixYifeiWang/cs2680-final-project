@@ -1,0 +1,31 @@
+diff --git a/django/contrib/auth/forms.py b/django/contrib/auth/forms.py
+index d73d1c8495..a2c0ed59fb 100644
+--- a/django/contrib/auth/forms.py
++++ b/django/contrib/auth/forms.py
+@@ -137,12 +137,25 @@ class UserCreationForm(forms.ModelForm):
+                 self.add_error("password2", error)
+ 
+     def save(self, commit=True):
+-        user = super().save(commit=False)
++        if self.errors:
++            raise ValueError(
++                "The %s could not be %s because the data didn't validate."
++                % (
++                    self.instance._meta.object_name,
++                    "created" if self.instance._state.adding else "changed",
++                )
++            )
++        user = self.instance
+         user.set_password(self.cleaned_data["password1"])
+         if commit:
+             user.save()
++            self._save_m2m()
++        else:
++            self.save_m2m = self._save_m2m
+         return user
+ 
++    save.alters_data = True
++
+ 
+ class UserChangeForm(forms.ModelForm):
+     password = ReadOnlyPasswordHashField(

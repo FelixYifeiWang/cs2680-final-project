@@ -1,0 +1,110 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 802fd3c997..bb021e1333 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -650,36 +650,7 @@ class _AxesBase(martist.Artist):
+                 axis.callbacks.connect(
+                     'units', self._unit_change_handler(name)))
+ 
+-        rcParams = mpl.rcParams
+-        self.tick_params(
+-            top=rcParams['xtick.top'] and rcParams['xtick.minor.top'],
+-            bottom=rcParams['xtick.bottom'] and rcParams['xtick.minor.bottom'],
+-            labeltop=(rcParams['xtick.labeltop'] and
+-                      rcParams['xtick.minor.top']),
+-            labelbottom=(rcParams['xtick.labelbottom'] and
+-                         rcParams['xtick.minor.bottom']),
+-            left=rcParams['ytick.left'] and rcParams['ytick.minor.left'],
+-            right=rcParams['ytick.right'] and rcParams['ytick.minor.right'],
+-            labelleft=(rcParams['ytick.labelleft'] and
+-                       rcParams['ytick.minor.left']),
+-            labelright=(rcParams['ytick.labelright'] and
+-                        rcParams['ytick.minor.right']),
+-            which='minor')
+-
+-        self.tick_params(
+-            top=rcParams['xtick.top'] and rcParams['xtick.major.top'],
+-            bottom=rcParams['xtick.bottom'] and rcParams['xtick.major.bottom'],
+-            labeltop=(rcParams['xtick.labeltop'] and
+-                      rcParams['xtick.major.top']),
+-            labelbottom=(rcParams['xtick.labelbottom'] and
+-                         rcParams['xtick.major.bottom']),
+-            left=rcParams['ytick.left'] and rcParams['ytick.major.left'],
+-            right=rcParams['ytick.right'] and rcParams['ytick.major.right'],
+-            labelleft=(rcParams['ytick.labelleft'] and
+-                       rcParams['ytick.major.left']),
+-            labelright=(rcParams['ytick.labelright'] and
+-                        rcParams['ytick.major.right']),
+-            which='major')
++        self._init_axis_tick_params()
+ 
+     def __getstate__(self):
+         # The renderer should be re-created by the figure, and then cached at
+@@ -748,6 +719,38 @@ class _AxesBase(martist.Artist):
+         self.spines.right.register_axis(self.yaxis)
+         self._update_transScale()
+ 
++    def _init_axis_tick_params(self):
++        rcParams = mpl.rcParams
++        self.tick_params(
++            top=rcParams['xtick.top'] and rcParams['xtick.minor.top'],
++            bottom=rcParams['xtick.bottom'] and rcParams['xtick.minor.bottom'],
++            labeltop=(rcParams['xtick.labeltop'] and
++                      rcParams['xtick.minor.top']),
++            labelbottom=(rcParams['xtick.labelbottom'] and
++                         rcParams['xtick.minor.bottom']),
++            left=rcParams['ytick.left'] and rcParams['ytick.minor.left'],
++            right=rcParams['ytick.right'] and rcParams['ytick.minor.right'],
++            labelleft=(rcParams['ytick.labelleft'] and
++                       rcParams['ytick.minor.left']),
++            labelright=(rcParams['ytick.labelright'] and
++                        rcParams['ytick.minor.right']),
++            which='minor')
++
++        self.tick_params(
++            top=rcParams['xtick.top'] and rcParams['xtick.major.top'],
++            bottom=rcParams['xtick.bottom'] and rcParams['xtick.major.bottom'],
++            labeltop=(rcParams['xtick.labeltop'] and
++                      rcParams['xtick.major.top']),
++            labelbottom=(rcParams['xtick.labelbottom'] and
++                         rcParams['xtick.major.bottom']),
++            left=rcParams['ytick.left'] and rcParams['ytick.major.left'],
++            right=rcParams['ytick.right'] and rcParams['ytick.major.right'],
++            labelleft=(rcParams['ytick.labelleft'] and
++                       rcParams['ytick.major.left']),
++            labelright=(rcParams['ytick.labelright'] and
++                        rcParams['ytick.major.right']),
++            which='major')
++
+     def set_figure(self, fig):
+         # docstring inherited
+         super().set_figure(fig)
+@@ -1191,6 +1194,8 @@ class _AxesBase(martist.Artist):
+ 
+         xaxis_visible = self.xaxis.get_visible()
+         yaxis_visible = self.yaxis.get_visible()
++        xaxis_tick_position = getattr(self.xaxis, '_tick_position', 'bottom')
++        yaxis_label_position = getattr(self.yaxis, 'label_position', 'left')
+ 
+         self.xaxis.clear()
+         self.yaxis.clear()
+@@ -1309,6 +1314,19 @@ class _AxesBase(martist.Artist):
+             self.yaxis.set_visible(yaxis_visible)
+             self.patch.set_visible(patch_visible)
+ 
++        self._init_axis_tick_params()
++
++        if xaxis_tick_position == 'top':
++            self.xaxis.tick_top()
++        if yaxis_label_position == 'right':
++            self.yaxis.tick_right()
++
++        if hasattr(self, '_subplotspec'):
++            if self.xaxis.get_label_position() == 'bottom':
++                self._label_outer_xaxis()
++            if self.yaxis.get_label_position() == 'left':
++                self._label_outer_yaxis()
++
+         self.stale = True
+ 
+     class ArtistList(MutableSequence):

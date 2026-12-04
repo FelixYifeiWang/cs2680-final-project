@@ -1,0 +1,37 @@
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index fa7f7b92f..3262c655e 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -16,6 +16,7 @@ except ImportError:  # isort < 5
+ 
+ import argparse
+ import codecs
++import csv
+ import os
+ import re
+ import sys
+@@ -23,7 +24,7 @@ import textwrap
+ import tokenize
+ import warnings
+ from collections.abc import Sequence
+-from io import BufferedReader, BytesIO
++from io import BufferedReader, BytesIO, StringIO
+ from typing import (
+     TYPE_CHECKING,
+     Any,
+@@ -227,9 +228,13 @@ def _splitstrip(string: str, sep: str = ",") -> list[str]:
+     :param sep: field separator, default to the comma (',')
+ 
+     :rtype: str or unicode
+-    :return: the unquoted string (or the input string if it wasn't quoted)
++    :return: the list of stripped fields, with quoted fields preserved as a
++        single item
+     """
+-    return [word.strip() for word in string.split(sep) if word.strip()]
++    words: list[str] = []
++    for row in csv.reader(StringIO(string, newline=""), delimiter=sep, skipinitialspace=True):
++        words.extend(word.strip() for word in row if word.strip())
++    return words
+ 
+ 
+ def _unquote(string: str) -> str:

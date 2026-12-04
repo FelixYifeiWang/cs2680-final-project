@@ -1,0 +1,9 @@
+unit,task,repeat,config,resolved,checkpoint_resolved,continued,fallback,error,policy_cost,decision_cost,policy_time,gate_time,checks,tests_after_last_edit
+psf__requests-1142__r1,psf__requests-1142,1,A,True,True,False,False,False,0.03175305,0.0,27.93840003013611,0.0,,
+psf__requests-1142__r1,psf__requests-1142,1,D-jev,True,True,False,False,False,0.031864265999999995,0.000111216,32.14240003013611,4.204,repro_rerun,False
+psf__requests-1142__r1,psf__requests-1142,1,B-oai,True,True,False,False,False,0.03185785,0.0001048,28.06640003013611,0.128,,False
+psf__requests-1142__r1,psf__requests-1142,1,D-oai,True,True,False,False,False,0.03197555,0.0002225,32.58540003013611,4.647,repro_rerun,False
+psf__requests-1142__r1,psf__requests-1142,1,C-jev,True,True,False,False,False,0.031811177999999996,5.8127999999999996e-05,32.009400030136106,4.071,repro_rerun,False
+psf__requests-1142__r1,psf__requests-1142,1,C-oai,True,True,False,False,False,0.03187405,0.000121,32.095400030136105,4.157,repro_rerun,False
+psf__requests-1142__r1,psf__requests-1142,1,R,True,True,True,False,False,0.0568887,0,45.79061698913574,0.0,,
+psf__requests-1142__r1,psf__requests-1142,1,B-jev,True,True,True,False,False,0.157225194,0.000107394,112.69544249725342,0.162,,False

@@ -1,0 +1,81 @@
+diff --git a/pylint/config/callback_actions.py b/pylint/config/callback_actions.py
+index 76199539..ce59eb1f 100644
+--- a/pylint/config/callback_actions.py
++++ b/pylint/config/callback_actions.py
+@@ -45,6 +45,33 @@ class _DoNothingAction(_CallbackAction):
+     without erroring when they are then processed again by argparse.
+     """
+ 
++    def __init__(
++        self,
++        option_strings: Sequence[str],
++        dest: str,
++        nargs: None = None,
++        const: None = None,
++        default: None = None,
++        type: None = None,
++        choices: None = None,
++        required: bool = False,
++        help: str = "",
++        metavar: str = "",
++        **kwargs: Any,
++    ) -> None:
++        super().__init__(
++            option_strings,
++            dest,
++            0,
++            const,
++            default,
++            type,
++            choices,
++            required,
++            help,
++            metavar,
++        )
++
+     def __call__(
+         self,
+         parser: argparse.ArgumentParser,
+@@ -304,6 +331,19 @@ class _ErrorsOnlyModeAction(_AccessRunObjectAction):
+         self.run.linter._error_mode = True
+ 
+ 
++class _SetVerboseAction(_AccessRunObjectAction):
++    """Turn on verbose mode."""
++
++    def __call__(
++        self,
++        parser: argparse.ArgumentParser,
++        namespace: argparse.Namespace,
++        values: str | Sequence[Any] | None,
++        option_string: str | None = "--verbose",
++    ) -> None:
++        self.run.verbose = True
++
++
+ class _LongHelpAction(_AccessRunObjectAction):
+     """Display the long help message."""
+ 
+diff --git a/pylint/lint/base_options.py b/pylint/lint/base_options.py
+index c793cc85..e6651df7 100644
+--- a/pylint/lint/base_options.py
++++ b/pylint/lint/base_options.py
+@@ -16,6 +16,7 @@ from pylint.config.callback_actions import (
+     _DoNothingAction,
+     _EnableAction,
+     _ErrorsOnlyModeAction,
++    _SetVerboseAction,
+     _FullDocumentationAction,
+     _GenerateConfigFileAction,
+     _GenerateRCFileAction,
+@@ -538,8 +539,8 @@ def _make_run_options(self: Run) -> Options:
+         (
+             "verbose",
+             {
+-                "action": _DoNothingAction,
+-                "kwargs": {},
++                "action": _SetVerboseAction,
++                "kwargs": {"Run": self},
+                 "short": "v",
+                 "help": "In verbose mode, extra non-checker-related info "
+                 "will be displayed.",

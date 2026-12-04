@@ -1,0 +1,42 @@
+diff --git a/django/db/models/constraints.py b/django/db/models/constraints.py
+index 3577c638ef..a45a9ae28c 100644
+--- a/django/db/models/constraints.py
++++ b/django/db/models/constraints.py
+@@ -212,19 +212,14 @@ class UniqueConstraint(BaseConstraint):
+         )
+ 
+     def remove_sql(self, model, schema_editor):
+-        condition = self._get_condition_sql(model, schema_editor)
+-        include = [
+-            model._meta.get_field(field_name).column for field_name in self.include
+-        ]
+-        expressions = self._get_index_expressions(model, schema_editor)
+         return schema_editor._delete_unique_sql(
+             model,
+             self.name,
+-            condition=condition,
++            condition=self.condition,
+             deferrable=self.deferrable,
+-            include=include,
++            include=self.include,
+             opclasses=self.opclasses,
+-            expressions=expressions,
++            expressions=self.expressions,
+         )
+ 
+     def __repr__(self):
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 0caa165e15..03864bec0c 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -216,7 +216,10 @@ class RegisterLookupMixin:
+         """
+         if lookup_name is None:
+             lookup_name = lookup.lookup_name
++        if "class_lookups" not in cls.__dict__:
++            cls.class_lookups = cls.class_lookups.copy()
+         del cls.class_lookups[lookup_name]
++        cls._clear_cached_lookups()
+ 
+ 
+ def select_related_descend(field, restricted, requested, load_fields, reverse=False):

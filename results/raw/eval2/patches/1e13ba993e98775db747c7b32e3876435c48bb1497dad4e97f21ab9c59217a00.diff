@@ -1,0 +1,44 @@
+diff --git a/lib/matplotlib/backend_bases.py b/lib/matplotlib/backend_bases.py
+index 9ae2982c62..6035f84bf1 100755
+--- a/lib/matplotlib/backend_bases.py
++++ b/lib/matplotlib/backend_bases.py
+@@ -1652,8 +1652,11 @@ class FigureCanvasBase:
+         self.mouse_grabber = None  # the Axes currently grabbing mouse
+         self.toolbar = None  # NavigationToolbar2 will set me
+         self._is_idle_drawing = False
+-        # We don't want to scale up the figure DPI more than once.
+-        figure._original_dpi = figure.dpi
++        # We don't want to scale up the figure DPI more than once.  If the
++        # figure already has an original DPI (e.g. after unpickling or when
++        # reattaching a canvas), keep it rather than treating the current DPI
++        # as the logical baseline again.
++        figure._original_dpi = getattr(figure, '_original_dpi', figure.dpi)
+         self._device_pixel_ratio = 1
+         super().__init__()  # Typically the GUI widget init (if any).
+ 
+diff --git a/lib/matplotlib/backends/backend_macosx.py b/lib/matplotlib/backends/backend_macosx.py
+index 700d1d4c58..333e81b5cd 100755
+--- a/lib/matplotlib/backends/backend_macosx.py
++++ b/lib/matplotlib/backends/backend_macosx.py
+@@ -36,7 +36,20 @@ class FigureCanvasMac(FigureCanvasAgg, _macosx.FigureCanvas, FigureCanvasBase):
+     manager_class = _api.classproperty(lambda cls: FigureManagerMac)
+ 
+     def __init__(self, figure):
+-        super().__init__(figure=figure)
++        original_dpi = getattr(figure, '_original_dpi', figure.dpi)
++        current_dpi = figure.dpi
++        if current_dpi != original_dpi:
++            figure._dpi = original_dpi
++            figure.dpi_scale_trans.clear().scale(original_dpi)
++        try:
++            super().__init__(figure=figure)
++        finally:
++            if current_dpi != original_dpi:
++                figure._dpi = current_dpi
++                figure.dpi_scale_trans.clear().scale(current_dpi)
++        # Preserve the logical DPI across canvas reinitialization, including
++        # after unpickling, so high-DPI scaling is not applied repeatedly.
++        self.figure._original_dpi = original_dpi
+         self._draw_pending = False
+         self._is_drawing = False
+ 

@@ -1,0 +1,53 @@
+diff --git a/sympy/codegen/ast.py b/sympy/codegen/ast.py
+index a02714b174..dd5684498d 100644
+--- a/sympy/codegen/ast.py
++++ b/sympy/codegen/ast.py
+@@ -132,6 +132,7 @@
+ 
+ from sympy.core.relational import (Ge, Gt, Le, Lt)
+ from sympy.core import Symbol, Tuple, Dummy
++from sympy.core.symbol import Str
+ from sympy.core.basic import Basic
+ from sympy.core.expr import Expr
+ from sympy.core.numbers import Float, Integer, oo
+@@ -895,11 +896,39 @@ class String(Token):
+ 
+     """
+     __slots__ = ('text',)
+-    not_in_args = ['text']
+     is_Atom = True
+ 
++    def __new__(cls, *args, **kwargs):
++        if len(args) == 1 and not kwargs and isinstance(args[0], cls):
++            return args[0]
++
++        if len(args) > 1:
++            raise ValueError("Too many arguments (%d), expected at most %d" % (len(args), len(cls.__slots__)))
++
++        if args:
++            if 'text' in kwargs:
++                raise TypeError('Got multiple values for attribute %r' % 'text')
++            text = args[0]
++        elif 'text' in kwargs:
++            text = kwargs.pop('text')
++        else:
++            raise TypeError("No value for 'text' given and attribute has no default")
++
++        if kwargs:
++            raise ValueError("Unknown keyword arguments: %s" % ' '.join(kwargs))
++
++        if isinstance(text, String):
++            text = text.text
++        text = cls._construct_text(text)
++
++        obj = Basic.__new__(cls, Str(text))
++        obj.text = text
++        return obj
++
+     @classmethod
+     def _construct_text(cls, text):
++        if isinstance(text, Str):
++            text = text.name
+         if not isinstance(text, str):
+             raise TypeError("Argument text is not a string type.")
+         return text

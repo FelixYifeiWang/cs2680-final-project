@@ -1,0 +1,73 @@
+diff --git a/astropy/modeling/functional_models.py b/astropy/modeling/functional_models.py
+index ed13dc043..1a7e09ea9 100755
+--- a/astropy/modeling/functional_models.py
++++ b/astropy/modeling/functional_models.py
+@@ -368,6 +368,19 @@ class Gaussian2D(Fittable2DModel):
+     def evaluate(x, y, amplitude, x_mean, y_mean, x_stddev, y_stddev, theta):
+         """Two dimensional Gaussian function"""
+ 
++        result_dtype = np.result_type(amplitude, x, y, x_mean, y_mean,
++                                      x_stddev, y_stddev, theta)
++        calc_dtype = np.longdouble if np.issubdtype(result_dtype, np.floating) else result_dtype
++
++        amplitude = np.asarray(amplitude, dtype=calc_dtype)
++        x = np.asarray(x, dtype=calc_dtype)
++        y = np.asarray(y, dtype=calc_dtype)
++        x_mean = np.asarray(x_mean, dtype=calc_dtype)
++        y_mean = np.asarray(y_mean, dtype=calc_dtype)
++        x_stddev = np.asarray(x_stddev, dtype=calc_dtype)
++        y_stddev = np.asarray(y_stddev, dtype=calc_dtype)
++        theta = np.asarray(theta, dtype=calc_dtype)
++
+         cost2 = np.cos(theta) ** 2
+         sint2 = np.sin(theta) ** 2
+         sin2t = np.sin(2. * theta)
+@@ -378,8 +391,9 @@ class Gaussian2D(Fittable2DModel):
+         a = 0.5 * ((cost2 / xstd2) + (sint2 / ystd2))
+         b = 0.5 * ((sin2t / xstd2) - (sin2t / ystd2))
+         c = 0.5 * ((sint2 / xstd2) + (cost2 / ystd2))
+-        return amplitude * np.exp(-((a * xdiff ** 2) + (b * xdiff * ydiff) +
+-                                    (c * ydiff ** 2)))
++        result = amplitude * np.exp(-((a * xdiff ** 2) + (b * xdiff * ydiff) +
++                                       (c * ydiff ** 2)))
++        return np.asarray(result, dtype=result_dtype)
+ 
+     @staticmethod
+     def fit_deriv(x, y, amplitude, x_mean, y_mean, x_stddev, y_stddev, theta):
+diff --git a/astropy/modeling/separable.py b/astropy/modeling/separable.py
+index a308e2729..901a1c2a2 100755
+--- a/astropy/modeling/separable.py
++++ b/astropy/modeling/separable.py
+@@ -233,6 +233,11 @@ def _cstack(left, right):
+     """
+     noutp = _compute_n_outputs(left, right)
+ 
++    if isinstance(left, CompoundModel):
++        left = _separable(left)
++    if isinstance(right, CompoundModel):
++        right = _separable(right)
++
+     if isinstance(left, Model):
+         cleft = _coord_matrix(left, 'left', noutp)
+     else:
+@@ -242,7 +247,7 @@ def _cstack(left, right):
+         cright = _coord_matrix(right, 'right', noutp)
+     else:
+         cright = np.zeros((noutp, right.shape[1]))
+-        cright[-right.shape[0]:, -right.shape[1]:] = 1
++        cright[-right.shape[0]:, -right.shape[1]:] = right
+ 
+     return np.hstack([cleft, cright])
+ 
+@@ -264,6 +269,11 @@ def _cdot(left, right):
+ 
+     left, right = right, left
+ 
++    if isinstance(left, CompoundModel):
++        left = _separable(left)
++    if isinstance(right, CompoundModel):
++        right = _separable(right)
++
+     def _n_inputs_outputs(input, position):
+         """
+         Return ``n_inputs``, ``n_outputs`` for a model or coord_matrix.

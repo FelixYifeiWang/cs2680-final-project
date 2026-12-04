@@ -1,0 +1,45 @@
+diff --git a/lib/matplotlib/backend_bases.py b/lib/matplotlib/backend_bases.py
+index 9ae2982c62..7900570a91 100755
+--- a/lib/matplotlib/backend_bases.py
++++ b/lib/matplotlib/backend_bases.py
+@@ -1652,8 +1652,14 @@ class FigureCanvasBase:
+         self.mouse_grabber = None  # the Axes currently grabbing mouse
+         self.toolbar = None  # NavigationToolbar2 will set me
+         self._is_idle_drawing = False
+-        # We don't want to scale up the figure DPI more than once.
+-        figure._original_dpi = figure.dpi
++        # We don't want to scale up the figure DPI more than once.  When a
++        # figure is unpickled, ``Figure.__setstate__`` leaves a temporary
++        # marker with the serialized original DPI so that we can restore it
++        # instead of overwriting it here.
++        original_dpi = getattr(figure, "_restore_original_dpi", None)
++        if original_dpi is None:
++            original_dpi = figure.dpi
++        figure._original_dpi = original_dpi
+         self._device_pixel_ratio = 1
+         super().__init__()  # Typically the GUI widget init (if any).
+ 
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+index c55864243a..7c4d22b388 100755
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -3043,7 +3043,10 @@ class Figure(FigureBase):
+ 
+         self.__dict__ = state
+ 
+-        # re-initialise some of the unstored state information
++        # Re-initialise some of the unstored state information.  Preserve the
++        # original (unscaled) dpi for pickled figures so that high-DPI backends
++        # do not scale them a second time when the manager is recreated.
++        self._restore_original_dpi = self.__dict__.get("_original_dpi")
+         FigureCanvasBase(self)  # Set self.canvas.
+ 
+         if restore_to_pylab:
+@@ -3056,6 +3059,7 @@ class Figure(FigureBase):
+             pylab_helpers.Gcf._set_new_active_manager(mgr)
+             plt.draw_if_interactive()
+ 
++        self.__dict__.pop("_restore_original_dpi", None)
+         self.stale = True
+ 
+     def add_axobserver(self, func):

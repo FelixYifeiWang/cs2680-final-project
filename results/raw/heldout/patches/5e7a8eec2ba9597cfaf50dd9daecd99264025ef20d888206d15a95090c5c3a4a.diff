@@ -1,0 +1,36 @@
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+index f8aa99d48a..7500e9d21f 100755
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -204,6 +204,7 @@ class FigureBase(Artist):
+         artists = sorted(
+             (artist for artist in artists if not artist.get_animated()),
+             key=lambda artist: artist.get_zorder())
++        artists = [artist for artist in artists if artist.get_visible()]
+         for ax in self._localaxes:
+             locator = ax.get_axes_locator()
+             if locator:
+diff --git a/lib/mpl_toolkits/mplot3d/axes3d.py b/lib/mpl_toolkits/mplot3d/axes3d.py
+index 9db44b7994..e5adc08dd9 100755
+--- a/lib/mpl_toolkits/mplot3d/axes3d.py
++++ b/lib/mpl_toolkits/mplot3d/axes3d.py
+@@ -387,6 +387,10 @@ class Axes3D(Axes):
+ 
+     @martist.allow_rasterization
+     def draw(self, renderer):
++        if renderer is None:
++            raise RuntimeError('No renderer defined')
++        if not self.get_visible():
++            return
+         self._unstale_viewLim()
+ 
+         # draw the background patch
+@@ -3098,6 +3102,8 @@ pivot='tail', normalize=False, **kwargs)
+ 
+     def get_tightbbox(self, renderer=None, call_axes_locator=True,
+                       bbox_extra_artists=None, *, for_layout_only=False):
++        if not self.get_visible():
++            return None
+         ret = super().get_tightbbox(renderer,
+                                     call_axes_locator=call_axes_locator,
+                                     bbox_extra_artists=bbox_extra_artists,

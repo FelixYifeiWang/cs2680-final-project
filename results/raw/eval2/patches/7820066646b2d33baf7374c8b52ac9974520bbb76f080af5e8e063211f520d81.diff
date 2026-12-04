@@ -1,0 +1,36 @@
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index eb50585d..279da0ad 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -190,6 +190,9 @@ class Blueprint(Scaffold):
+             root_path=root_path,
+         )
+ 
++        if not name:
++            raise ValueError("'name' may not be empty.")
++
+         if "." in name:
+             raise ValueError("'name' may not contain a dot '.' character.")
+ 
+@@ -263,6 +266,10 @@ class Blueprint(Scaffold):
+         """
+         if blueprint is self:
+             raise ValueError("Cannot register a blueprint on itself")
++
++        if not options.get("name", blueprint.name):
++            raise ValueError("'name' may not be empty.")
++
+         self._blueprints.append((blueprint, options))
+ 
+     def register(self, app: "Flask", options: dict) -> None:
+@@ -296,6 +303,10 @@ class Blueprint(Scaffold):
+         """
+         name_prefix = options.get("name_prefix", "")
+         self_name = options.get("name", self.name)
++
++        if not self_name:
++            raise ValueError("'name' may not be empty.")
++
+         name = f"{name_prefix}.{self_name}".lstrip(".")
+ 
+         if name in app.blueprints:

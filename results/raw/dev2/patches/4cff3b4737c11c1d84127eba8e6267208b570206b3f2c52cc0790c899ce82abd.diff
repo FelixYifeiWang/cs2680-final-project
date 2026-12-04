@@ -1,0 +1,48 @@
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 30a5fd175..3fba83a8e 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -111,10 +111,42 @@ def _regex_transformer(value: str) -> Pattern[str]:
+         raise argparse.ArgumentTypeError(msg) from e
+ 
+ 
++def _split_escaped_csv(value: str) -> list[str]:
++    """Split a comma separated string while allowing escaped commas.
++
++    The separator can be escaped with a backslash (``\,``), which is kept as a
++    literal comma in the resulting field. Other backslashes are preserved so
++    regex patterns keep their original contents.
++    """
++    values: list[str] = []
++    current: list[str] = []
++    i = 0
++    while i < len(value):
++        char = value[i]
++        if char == "\\" and i + 1 < len(value) and value[i + 1] == ",":
++            current.append(",")
++            i += 2
++            continue
++        if char == ",":
++            field = "".join(current).strip()
++            if field:
++                values.append(field)
++            current = []
++            i += 1
++            continue
++        current.append(char)
++        i += 1
++
++    field = "".join(current).strip()
++    if field:
++        values.append(field)
++    return values
++
++
+ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions."""
+     patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
++    for pattern in _split_escaped_csv(value):
+         patterns.append(_regex_transformer(pattern))
+     return patterns
+ 

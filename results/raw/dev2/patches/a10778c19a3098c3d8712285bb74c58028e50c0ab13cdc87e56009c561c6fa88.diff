@@ -1,0 +1,59 @@
+diff --git a/sympy/codegen/ast.py b/sympy/codegen/ast.py
+index a02714b174..5c8c330ad6 100644
+--- a/sympy/codegen/ast.py
++++ b/sympy/codegen/ast.py
+@@ -132,6 +132,7 @@
+ 
+ from sympy.core.relational import (Ge, Gt, Le, Lt)
+ from sympy.core import Symbol, Tuple, Dummy
++from sympy.core.symbol import Str
+ from sympy.core.basic import Basic
+ from sympy.core.expr import Expr
+ from sympy.core.numbers import Float, Integer, oo
+@@ -140,6 +141,21 @@
+                                        numbered_symbols, filter_symbols)
+ 
+ 
++
++class _StringArg(Str):
++    __slots__ = ()
++
++    def __eq__(self, other):
++        if isinstance(other, str):
++            return self.name == other
++        return Str.__eq__(self, other)
++
++    def __hash__(self):
++        return hash(self.name)
++
++    def __repr__(self):
++        return repr(self.name)
++
+ def _mk_Tuple(args):
+     """
+     Create a SymPy Tuple object from an iterable, converting Python strings to
+@@ -898,11 +914,23 @@ class String(Token):
+     not_in_args = ['text']
+     is_Atom = True
+ 
++    @property
++    def args(self):
++        return (_StringArg(self.text),)
++
+     @classmethod
+     def _construct_text(cls, text):
++        if isinstance(text, Str):
++            text = text.name
+         if not isinstance(text, str):
+             raise TypeError("Argument text is not a string type.")
+-        return text
++        return str(text)
++
++    def atoms(self, *types):
++        if not types:
++            return {self}
++        types = tuple(t if isinstance(t, type) else type(t) for t in types)
++        return {self} if isinstance(self, types) else set()
+ 
+     def _sympystr(self, printer, *args, **kwargs):
+         return self.text

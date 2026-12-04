@@ -1,0 +1,41 @@
+diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py
+index c6a5f9f063..f4d3b17834 100644
+--- a/sympy/polys/factortools.py
++++ b/sympy/polys/factortools.py
+@@ -1135,6 +1135,12 @@ def dup_ext_factor(f, K):
+     return lc, factors
+ 
+ 
++
++def _dmp_all_ground(poly):
++    if isinstance(poly, list):
++        return all(_dmp_all_ground(c) for c in poly)
++    return hasattr(poly, 'is_ground') and poly.is_ground
++
+ def dmp_ext_factor(f, u, K):
+     """Factor multivariate polynomials over algebraic number fields. """
+     if not u:
+@@ -1147,6 +1153,23 @@ def dmp_ext_factor(f, u, K):
+         return lc, []
+ 
+     f, F = dmp_sqf_part(f, u, K), f
++
++    if _dmp_all_ground(F):
++        def _convert_ground_coeffs(poly):
++            if isinstance(poly, list):
++                return [_convert_ground_coeffs(c) for c in poly]
++            if hasattr(poly, 'is_ground'):
++                if poly.is_ground:
++                    return K.dom.convert(poly.LC())
++                return poly
++            return K.dom.convert(poly)
++
++        G = _convert_ground_coeffs(F)
++        coeff, factors = dmp_factor_list(G, u, K.dom)
++        if len(factors) > 1:
++            factors = [(dmp_convert(g, u, K.dom, K), k) for g, k in factors]
++            return lc*coeff, _sort_factors(factors)
++
+     s, g, r = dmp_sqf_norm(f, u, K)
+ 
+     factors = dmp_factor_list_include(r, u, K.dom)
